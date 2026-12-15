@@ -46,6 +46,8 @@ pub struct CellInfo {
     pub name: Option<String>,
     /// 셀 글자 (문단은 줄바꿈으로 잇는다)
     pub text: String,
+    /// 셀 문단 안 그림 수
+    pub pictures: usize,
 }
 
 /// 표 하나의 요약
@@ -86,7 +88,7 @@ pub struct RowsReport {
     pub unknown_keys: Vec<String>,
 }
 
-fn table_at<'a>(core: &'a DocumentCore, addr: &TableAddr) -> Option<&'a Table> {
+pub(crate) fn table_at<'a>(core: &'a DocumentCore, addr: &TableAddr) -> Option<&'a Table> {
     let mut para = core
         .document()
         .sections
@@ -124,7 +126,7 @@ fn table_at_mut<'a>(core: &'a mut DocumentCore, addr: &TableAddr) -> Option<&'a 
 }
 
 /// 필드(셀 이름 또는 셀 안 누름틀)가 든 표와 셀 번호. 표 밖이거나 글상자 안이면 None.
-fn field_cell(
+pub(crate) fn field_cell(
     fi: &rhwp::document_core::queries::field_query::FieldInfo,
 ) -> Option<(TableAddr, usize)> {
     let mut chain = Vec::new();
@@ -188,6 +190,12 @@ fn info(addr: TableAddr, t: &Table) -> TableInfo {
                     .map(|p| p.text.as_str())
                     .collect::<Vec<_>>()
                     .join("\n"),
+                pictures: c
+                    .paragraphs
+                    .iter()
+                    .flat_map(|p| &p.controls)
+                    .filter(|ctl| matches!(ctl, Control::Picture(_)))
+                    .count(),
             })
             .collect(),
         addr,

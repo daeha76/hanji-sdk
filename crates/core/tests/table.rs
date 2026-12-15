@@ -121,7 +121,8 @@ fn 속도() {
     for n in [100, 300] {
         let mut t = Template::open(&fixture("Table.hwpx")).unwrap();
         let s = std::time::Instant::now();
-        t.fill_json(&serde_json::json!({ "성적": rows(n) }).to_string()).unwrap();
+        t.fill_json(&serde_json::json!({ "성적": rows(n) }).to_string())
+            .unwrap();
         eprintln!("{n}행 채우기 {:?}", s.elapsed());
     }
 }
