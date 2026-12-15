@@ -1,10 +1,16 @@
 # NuGet 패키지 만들기: 운영체제별 네이티브 라이브러리 → OpenHwp.Sdk.nupkg → 각 OS에서 설치 점검.
 # - 수동 실행(workflow_dispatch): 패키지를 아티팩트로만 올린다.
 # - v* 태그 push: 위 + NUGET_API_KEY 비밀값이 있으면 nuget.org에 올린다.
+# - 패키징 파일을 고친 PR: 업로드 없이 끝까지 점검한다.
 name: Release
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - bindings/dotnet/OpenHwp.Sdk/OpenHwp.Sdk.csproj
+      - bindings/dotnet/PackageSmoke/**
   push:
     tags: ["v*"]
 
