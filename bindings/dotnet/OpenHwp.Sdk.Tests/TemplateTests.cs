@@ -49,4 +49,29 @@ public class TemplateTests
         var ex = Assert.Throws<HwpSdkException>(() => HwpTemplate.Open("not a hwp"u8));
         Assert.Equal(10, ex.Code);
     }
+
+    [Fact]
+    public void 표_반복_행을_채운다()
+    {
+        using var t = HwpTemplate.Open(Fixture("Table.hwpx"));
+        var rows = Enumerable.Range(0, 10).Select(i => new { name = $"학생{i}", kor = 90, eng = i, math = "-" });
+        var r = t.FillTable("성적", rows);
+        Assert.NotNull(r);
+        Assert.Equal(4, r!.TemplateRows);
+        Assert.Equal(6, r.Added);
+        Assert.Empty(r.UnknownKeys);
+
+        using var again = HwpTemplate.Open(t.Save(HwpOutputFormat.Hwpx));
+        var table = again.Tables.Single(x => x.Cells.Any(c => c.Name == "kor"));
+        Assert.Equal(12, table.Rows);
+        Assert.Equal("학생9", table.Cells.Single(c => c.Row == 10 && c.Col == 0).Text);
+        Assert.Equal("합계", table.Cells.Single(c => c.Row == 11 && c.Col == 0).Text);
+    }
+
+    [Fact]
+    public void 셀_이름이_없으면_null()
+    {
+        using var t = HwpTemplate.Open(Fixture("Table.hwpx"));
+        Assert.Null(t.FillTable("없음", [new { zzz = 1 }]));
+    }
 }

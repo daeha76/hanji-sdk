@@ -22,6 +22,9 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "ohs_fields")]
     internal static partial int Fields(IntPtr template, out IntPtr json, out IntPtr err);
 
+    [LibraryImport(Lib, EntryPoint = "ohs_tables")]
+    internal static partial int Tables(IntPtr template, out IntPtr json, out IntPtr err);
+
     [LibraryImport(Lib, EntryPoint = "ohs_fill", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int Fill(IntPtr template, string json, out IntPtr report, out IntPtr err);
 

@@ -12,6 +12,9 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+mod table;
+pub use table::{CellInfo, RowsOptions, RowsReport, TableAddr, TableInfo};
+
 /// 입력 파일 형식 (내용의 매직 바이트로 판별)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -122,6 +125,8 @@ pub struct FillReport {
     pub unfilled_fields: Vec<String>,
     /// 배열 값이 서식의 같은 이름 개수보다 많아 버린 개수 (키별)
     pub overflow: BTreeMap<String, usize>,
+    /// 반복 행으로 채운 표 (데이터 키별)
+    pub tables: BTreeMap<String, RowsReport>,
 }
 
 /// PDF 저장 옵션. 서버(특히 리눅스)에 한글 글꼴이 없을 때 글꼴 폴더를 지정한다.
@@ -237,21 +242,52 @@ impl Template {
     ///
     /// - `"키": "값"` → 그 이름의 **모든** 누름틀에 같은 값
     /// - `"키": ["a", "b"]` → 같은 이름의 누름틀에 문서 순서대로 하나씩
+    /// - `"키": [{"품명": "A", "수량": 1}, ...]` → 표 반복 행. 객체의 키는 셀 이름(또는 셀 안
+    ///   누름틀 이름)이고, `"키"`는 보고서에 쓰는 이름표일 뿐이다. 자세한 규칙은 [`Template::fill_rows`]
+    /// - `"키": {"rows": [...], "keep_extra_rows": true}` → 옵션을 준 표 반복 행
     /// - 숫자·참/거짓은 글자로 바꿔 넣고, `null`은 건너뛴다
+    ///
+    /// 표 반복 행을 먼저 채운 뒤(행 수가 바뀌므로) 나머지 값을 넣는다.
     pub fn fill_json(&mut self, json: &str) -> Result<FillReport> {
         let value: Value = serde_json::from_str(json).map_err(|e| Error::Data(e.to_string()))?;
         let obj = value
             .as_object()
             .ok_or_else(|| Error::Data("최상위는 JSON 객체여야 해요".into()))?;
 
+        let mut report = FillReport::default();
+        let mut given: BTreeSet<String> = BTreeSet::new();
+
+        // 1) 표 반복 행
+        for (key, v) in obj {
+            let Some((rows, opts)) = rows_spec(v)? else {
+                continue;
+            };
+            match self.fill_rows(&rows, &opts)? {
+                Some(r) => {
+                    report.filled += r.filled;
+                    for k in rows.iter().flat_map(|r| r.keys()) {
+                        if !r.unknown_keys.contains(k) {
+                            given.insert(k.clone());
+                        }
+                    }
+                    report
+                        .unknown_keys
+                        .extend(r.unknown_keys.iter().map(|k| format!("{key}.{k}")));
+                    report.tables.insert(key.clone(), r);
+                }
+                None => report.unknown_keys.push(key.clone()),
+            }
+        }
+
+        // 2) 일반 누름틀
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
         for f in self.fields() {
             *counts.entry(f.name).or_insert(0) += 1;
         }
-
-        let mut report = FillReport::default();
-        let mut given: BTreeSet<&str> = BTreeSet::new();
         for (key, v) in obj {
+            if report.tables.contains_key(key) || rows_spec(v)?.is_some() {
+                continue;
+            }
             let Some(&count) = counts.get(key) else {
                 report.unknown_keys.push(key.clone());
                 continue;
@@ -261,7 +297,7 @@ impl Template {
                 Value::Array(items) => items.iter().map(scalar_text).collect::<Result<_>>()?,
                 other => vec![scalar_text(other)?; count],
             };
-            given.insert(key.as_str());
+            given.insert(key.clone());
             for (i, text) in values.iter().enumerate().take(count) {
                 self.set(key, i, text)?;
                 report.filled += 1;
@@ -272,10 +308,31 @@ impl Template {
         }
         report.unfilled_fields = counts
             .keys()
-            .filter(|k| !given.contains(k.as_str()))
+            .filter(|k| !given.contains(*k))
             .cloned()
             .collect();
         Ok(report)
+    }
+
+    /// 서식의 모든 표 (문서 순서, 표 안 표 포함). 셀 이름·글자·보이는 열 번호를 준다.
+    pub fn tables(&self) -> Vec<TableInfo> {
+        table::tables(&self.core)
+    }
+
+    /// 표 반복 행을 채운다. `rows`의 각 객체가 한 행이고, 키는 셀 이름(또는 셀 안 누름틀 이름)이다.
+    ///
+    /// - 키가 처음 나오는 표 셀의 행부터, 이름 배치가 같은 연속 행이 반복 구간이다.
+    /// - 데이터가 많으면 구간 마지막 행을 (글자 모양·테두리·고정 글자째) 복제해 늘린다.
+    /// - 적으면 남는 행을 지운다. `keep_extra_rows`면 비워 둔다.
+    /// - 열 번호가 아니라 이름으로 찾으므로 폭 0 격자 칸이 있는 서식에서도 맞는다.
+    ///
+    /// 키가 어느 표 셀에도 없으면 `Ok(None)`.
+    pub fn fill_rows(
+        &mut self,
+        rows: &[serde_json::Map<String, Value>],
+        options: &RowsOptions,
+    ) -> Result<Option<RowsReport>> {
+        table::fill_rows(&mut self.core, rows, options)
     }
 
     /// 저장한다. HWP/HWPX는 다시 열어 쪽수·텍스트가 같은지 확인한 바이트만 돌려준다.
@@ -319,13 +376,46 @@ impl Template {
     }
 }
 
-fn scalar_text(v: &Value) -> Result<String> {
+/// 값이 표 반복 행 지정이면 (행들, 옵션)을 돌려준다.
+type RowsSpec = (Vec<serde_json::Map<String, Value>>, RowsOptions);
+
+fn rows_spec(v: &Value) -> Result<Option<RowsSpec>> {
+    let as_rows = |items: &Vec<Value>| -> Option<Vec<serde_json::Map<String, Value>>> {
+        if items.is_empty() {
+            return None;
+        }
+        items.iter().map(|i| i.as_object().cloned()).collect()
+    };
+    match v {
+        Value::Array(items) => Ok(as_rows(items).map(|r| (r, RowsOptions::default()))),
+        Value::Object(o) => {
+            let rows = o.get("rows").and_then(Value::as_array).ok_or_else(|| {
+                Error::Data("표 지정 객체에는 \"rows\" 배열이 있어야 해요".into())
+            })?;
+            let rows: Vec<_> = rows
+                .iter()
+                .map(|i| i.as_object().cloned())
+                .collect::<Option<_>>()
+                .ok_or_else(|| Error::Data("\"rows\"의 각 항목은 객체여야 해요".into()))?;
+            let mut opts = o.clone();
+            opts.remove("rows");
+            let opts: RowsOptions = serde_json::from_value(Value::Object(opts))
+                .map_err(|e| Error::Data(e.to_string()))?;
+            Ok(Some((rows, opts)))
+        }
+        _ => Ok(None),
+    }
+}
+
+pub(crate) fn scalar_text(v: &Value) -> Result<String> {
     match v {
         Value::String(s) => Ok(s.clone()),
         Value::Number(n) => Ok(n.to_string()),
         Value::Bool(b) => Ok(b.to_string()),
         Value::Null => Ok(String::new()),
-        _ => Err(Error::Data("값은 글자·숫자·참거짓 또는 그 배열이어야 해요".into())),
+        _ => Err(Error::Data(
+            "값은 글자·숫자·참거짓 또는 그 배열이어야 해요".into(),
+        )),
     }
 }
 

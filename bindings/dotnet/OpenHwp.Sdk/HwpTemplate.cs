@@ -19,7 +19,34 @@ public sealed record FillReport(
     [property: JsonPropertyName("filled")] int Filled,
     [property: JsonPropertyName("unknown_keys")] IReadOnlyList<string> UnknownKeys,
     [property: JsonPropertyName("unfilled_fields")] IReadOnlyList<string> UnfilledFields,
-    [property: JsonPropertyName("overflow")] IReadOnlyDictionary<string, int> Overflow);
+    [property: JsonPropertyName("overflow")] IReadOnlyDictionary<string, int> Overflow,
+    [property: JsonPropertyName("tables")] IReadOnlyDictionary<string, RowsReport>? Tables);
+
+/// <summary>표 반복 행 채우기 결과</summary>
+public sealed record RowsReport(
+    [property: JsonPropertyName("rows")] int Rows,
+    [property: JsonPropertyName("template_rows")] int TemplateRows,
+    [property: JsonPropertyName("added")] int Added,
+    [property: JsonPropertyName("removed")] int Removed,
+    [property: JsonPropertyName("filled")] int Filled,
+    [property: JsonPropertyName("unknown_keys")] IReadOnlyList<string> UnknownKeys);
+
+/// <summary>표 셀 하나. <see cref="VisibleCol"/>는 폭 0인 보이지 않는 격자 칸을 뺀 열 번호예요.</summary>
+public sealed record HwpTableCell(
+    [property: JsonPropertyName("row")] int Row,
+    [property: JsonPropertyName("col")] int Col,
+    [property: JsonPropertyName("visible_col")] int VisibleCol,
+    [property: JsonPropertyName("row_span")] int RowSpan,
+    [property: JsonPropertyName("col_span")] int ColSpan,
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("text")] string Text);
+
+/// <summary>서식 안의 표 하나 (문서 순서)</summary>
+public sealed record HwpTable(
+    [property: JsonPropertyName("rows")] int Rows,
+    [property: JsonPropertyName("cols")] int Cols,
+    [property: JsonPropertyName("visible_cols")] int VisibleCols,
+    [property: JsonPropertyName("cells")] IReadOnlyList<HwpTableCell> Cells);
 
 /// <summary>
 /// PDF 저장 옵션. 한글 글꼴이 없는 서버(특히 리눅스)에서는 <see cref="FontDirs"/>에 글꼴 폴더를 지정하세요.
@@ -88,8 +115,36 @@ public sealed class HwpTemplate : IDisposable
 
     /// <summary>
     /// 객체·딕셔너리로 채운다. 값이 배열이면 같은 이름의 누름틀에 문서 순서대로 하나씩 넣는다.
+    /// 값이 객체 배열이면 표 반복 행으로 채운다(<see cref="FillTable"/> 참고).
     /// </summary>
     public FillReport Fill(object data) => FillJson(JsonSerializer.Serialize(data));
+
+    /// <summary>표 목록 (문서 순서, 표 안 표 포함). 셀 이름과 글자를 준다.</summary>
+    public IReadOnlyList<HwpTable> Tables
+    {
+        get
+        {
+            Check(Native.Tables(Handle, out var json, out var err), err);
+            return JsonSerializer.Deserialize<List<HwpTable>>(Native.TakeString(json) ?? "[]")!;
+        }
+    }
+
+    /// <summary>
+    /// 표 반복 행을 채운다. 각 행 객체의 속성 이름 = 셀 이름(한글: 셀 속성 → 필드 이름) 또는 셀 안 누름틀 이름.
+    /// 데이터가 많으면 마지막 반복 행을 복제해 늘리고, 적으면 남는 행을 지운다(<paramref name="keepExtraRows"/>면 비워 둔다).
+    /// <code>tpl.FillTable("품목", items.Select(i => new { 품명 = i.Name, 수량 = i.Qty }));</code>
+    /// </summary>
+    /// <param name="label">보고서에 쓰는 이름표</param>
+    /// <returns>결과. 셀 이름이 어느 표에도 없으면 null.</returns>
+    public RowsReport? FillTable(string label, IEnumerable<object> rows, bool keepExtraRows = false)
+    {
+        var payload = new Dictionary<string, object>
+        {
+            [label] = new Dictionary<string, object> { ["rows"] = rows.ToList(), ["keep_extra_rows"] = keepExtraRows },
+        };
+        var report = FillJson(JsonSerializer.Serialize(payload));
+        return report.Tables is { } t && t.TryGetValue(label, out var r) ? r : null;
+    }
 
     public FillReport FillJson(string json)
     {
