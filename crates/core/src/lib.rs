@@ -12,6 +12,8 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+mod fonts;
+pub use fonts::{FontUse, PdfFontReport, UsedFace};
 mod table;
 pub use table::{CellInfo, RowsOptions, RowsReport, TableAddr, TableInfo};
 
@@ -358,6 +360,20 @@ impl Template {
         self.core
             .render_pages_pdf_native_with_options(&pages, &options.to_rhwp())
             .map_err(|e| Error::Save(e.to_string()))
+    }
+
+    /// PDF로 저장하고, 서버에 없어 다른 글꼴로 바뀐 문서 글꼴을 보고서로 함께 돌려준다.
+    ///
+    /// 보고서는 PDF와 같은 SVG·같은 글꼴 폴더로 글자 배치를 한 번 더 돌려 만들므로
+    /// [`Template::save_pdf`]보다 시간이 더 든다(대략 1.5~2배).
+    pub fn save_pdf_with_report(&self, options: &PdfOptions) -> Result<(Vec<u8>, PdfFontReport)> {
+        let report = self.pdf_font_report(options)?;
+        Ok((self.save_pdf(options)?, report))
+    }
+
+    /// PDF를 만들지 않고 글꼴 보고서만 만든다 (서버 글꼴 점검용).
+    pub fn pdf_font_report(&self, options: &PdfOptions) -> Result<PdfFontReport> {
+        fonts::report(&self.core, options)
     }
 
     fn verify(&self, bytes: &[u8]) -> Result<()> {

@@ -30,6 +30,11 @@ int32_t ohs_fill(OhsTemplate *t, const char *json, char **out_report, char **out
 int32_t ohs_save(const OhsTemplate *t, int32_t format, uint8_t **out, size_t *out_len, char **out_err);
 /* options_json: NULL 이면 기본값. {"font_dirs":[...],"fallback_sans":"...","fallback_serif":"...","fallback_mono":"...","embed_text":true} */
 int32_t ohs_save_pdf(const OhsTemplate *t, const char *options_json, uint8_t **out, size_t *out_len, char **out_err);
+/* PDF + 글꼴 대체 보고서 JSON. out_report 는 NULL 허용.
+   {"fonts":[{"requested","found","glyphs","substituted_glyphs","used":[{"family","glyphs"}],"pages"}],"missing_fonts":[],"missing_glyphs":0,"missing_chars":""} */
+int32_t ohs_save_pdf_report(const OhsTemplate *t, const char *options_json, uint8_t **out, size_t *out_len, char **out_report, char **out_err);
+/* PDF 없이 글꼴 대체 보고서만 (서버 글꼴 점검용) */
+int32_t ohs_pdf_font_report(const OhsTemplate *t, const char *options_json, char **out_json, char **out_err);
 void ohs_string_free(char *s);
 void ohs_bytes_free(uint8_t *p, size_t len);
 

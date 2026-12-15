@@ -10,3 +10,5 @@ publish = false
 rhwp.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# rhwp가 PDF에 쓰는 것과 같은 버전 (글꼴 보고서에서 같은 글자 배치를 재현)
+usvg = "0.45"

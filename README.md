@@ -52,12 +52,25 @@ tpl.Save("out.pdf", new PdfOptions { FontDirs = ["/opt/fonts"] });
 환경변수 `RHWP_FONT_PATH=/opt/fonts`로 지정해도 돼요. 문서에 쓰인 글꼴(함초롬, 맑은 고딕 등)이나
 Noto CJK KR처럼 엔진이 아는 이름의 글꼴이어야 그 글꼴로 찍혀요.
 
+어떤 글꼴이 바뀌었는지는 **글꼴 대체 보고서**로 확인해요. PDF와 같은 글자 배치로 글자마다 실제로 찍힌 글꼴을 모은 결과예요.
+
+```csharp
+var (pdf, fonts) = tpl.SavePdfWithReport(new PdfOptions { FontDirs = ["/opt/fonts"] });
+if (!fonts.IsClean)
+    log.Warn($"서버에 없는 글꼴: {string.Join(", ", fonts.MissingFonts)}, 빈 네모 {fonts.MissingGlyphs}자");
+// fonts.Fonts[i]: Requested(문서 글꼴) · Found · Used(실제 글꼴과 글자 수) · Pages
+```
+
+`tpl.PdfFontReport(options)`(명령줄: `openhwp-gen fonts 서식.hwpx --font-dir /opt/fonts`)는 PDF 없이 보고서만 만들어
+서버 글꼴 점검에 써요. 보고서를 함께 만들면 PDF 저장 시간이 더 들어요.
+
 ### 명령줄
 
 ```sh
 openhwp-gen fields 견적서.hwpx
 openhwp-gen tables 견적서.hwpx
-openhwp-gen fill 견적서.hwpx data.json -o out.pdf
+openhwp-gen fill 견적서.hwpx data.json -o out.pdf --font-dir /opt/fonts   # PDF면 글꼴 대체를 경고
+openhwp-gen fonts 견적서.hwpx --font-dir /opt/fonts                      # 글꼴 대체 보고서(JSON)
 ```
 
 ## 구조
@@ -83,7 +96,7 @@ NuGet 패키지는 GitHub Actions의 **Release** 워크플로로 만들어요(�
 
 ## 로드맵
 
-1. 생성 SDK: 누름틀 채우기, HWPX/HWP/PDF 저장, PDF 글꼴 폴더 지정, 표 반복 행 ← 지금
+1. 생성 SDK: 누름틀 채우기, HWPX/HWP/PDF 저장, PDF 글꼴 폴더 지정·대체 보고서, 표 반복 행 ← 지금
 2. NuGet(win-x64·osx-arm64·osx-x64·linux-x64·linux-arm64) 배포 ← 워크플로 준비됨, 이미지 넣기
 3. 뷰어 컨트롤(WinForms·WPF·Avalonia), 웹 컴포넌트
 4. 양식 입력 편집, HwpCtrl 호환 API

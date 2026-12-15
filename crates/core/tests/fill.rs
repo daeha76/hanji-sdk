@@ -92,3 +92,31 @@ fn pdf_옵션_json() {
     assert!(o.embed_text);
     assert_eq!(o.font_dirs, vec!["/opt/fonts".to_string()]);
 }
+
+#[test]
+fn pdf_글꼴_보고서() {
+    let t = Template::open(&fixture("sample1.hwpx")).unwrap();
+    let mut opts = PdfOptions::default();
+    if let Ok(dir) = std::env::var("OHS_TEST_FONT_DIR") {
+        opts.font_dirs.push(dir);
+    }
+    let (pdf, report) = t.save_pdf_with_report(&opts).unwrap();
+    assert!(pdf.starts_with(b"%PDF"));
+    eprintln!("{}", serde_json::to_string_pretty(&report).unwrap());
+    assert!(
+        !report.fonts.is_empty(),
+        "글자가 있는 문서면 글꼴이 하나 이상 나와야 함"
+    );
+    for f in &report.fonts {
+        assert!(f.glyphs > 0);
+        assert_eq!(f.used.iter().map(|u| u.glyphs).sum::<usize>(), f.glyphs);
+        assert!(!f.pages.is_empty());
+        assert_eq!(report.missing_fonts.contains(&f.requested), !f.found);
+        if !f.found {
+            assert_eq!(
+                f.substituted_glyphs, f.glyphs,
+                "없는 글꼴은 전부 대체돼야 함"
+            );
+        }
+    }
+}

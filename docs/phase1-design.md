@@ -47,7 +47,7 @@ tpl.Save("out.hwpx");  tpl.SavePdf("out.pdf");
 ## 1단계 완료 관문
 1. 실제 ERP 서식 10종(견적서, 거래명세서, 기안문 등) 채우기 → 한글에서 열었을 때 깨짐 없음
 2. 같은 결과를 win-x64 / osx-arm64 / linux-x64 NuGet에서 재현
-3. PDF는 글꼴 대체 경고를 리포트로 돌려줌
+3. PDF는 글꼴 대체 경고를 리포트로 돌려줌 → `PdfFontReport`(`fonts.rs`): PDF와 같은 SVG·글꼴 DB로 usvg 배치를 다시 돌려 글자별 실제 글꼴을 모음
 
 ## 열린 질문
 - rhwp 버전 고정(=0.9.2, openhwp와 동일) 후 올리는 주기

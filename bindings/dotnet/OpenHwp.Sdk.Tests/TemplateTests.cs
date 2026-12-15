@@ -44,6 +44,22 @@ public class TemplateTests
     }
 
     [Fact]
+    public void PDF_글꼴_보고서를_함께_돌려준다()
+    {
+        using var t = HwpTemplate.Open(Fixture("field-01.hwp"));
+        var (pdf, fonts) = t.SavePdfWithReport();
+        Assert.Equal("%PDF"u8.ToArray(), pdf[..4]);
+        Assert.NotEmpty(fonts.Fonts);
+        foreach (var f in fonts.Fonts)
+        {
+            Assert.Equal(f.Glyphs, f.Used.Sum(u => u.Glyphs));
+            Assert.Equal(!f.Found, fonts.MissingFonts.Contains(f.Requested));
+        }
+        var only = t.PdfFontReport();
+        Assert.Equal(fonts.MissingFonts, only.MissingFonts);
+    }
+
+    [Fact]
     public void 잘못된_파일은_코드_10으로_실패한다()
     {
         var ex = Assert.Throws<HwpSdkException>(() => HwpTemplate.Open("not a hwp"u8));
