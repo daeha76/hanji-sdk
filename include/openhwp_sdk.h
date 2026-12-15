@@ -1,0 +1,34 @@
+/* openhwp-sdk C ABI. 규칙은 crates/ffi/src/lib.rs 머리말을 보세요. */
+#ifndef OPENHWP_SDK_H
+#define OPENHWP_SDK_H
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define OHS_OK 0
+#define OHS_ERR_ARGUMENT 1
+#define OHS_ERR_PANIC 2
+/* 10 열기, 20 데이터, 30 채우기, 40 저장, 50 검증 */
+
+#define OHS_FORMAT_HWPX 0
+#define OHS_FORMAT_HWP 1
+#define OHS_FORMAT_PDF 2
+
+typedef struct OhsTemplate OhsTemplate;
+
+const char *ohs_version(void);
+int32_t ohs_open(const uint8_t *data, size_t len, OhsTemplate **out, char **out_err);
+void ohs_close(OhsTemplate *t);
+uint32_t ohs_page_count(const OhsTemplate *t);
+int32_t ohs_fields(const OhsTemplate *t, char **out_json, char **out_err);
+int32_t ohs_fill(OhsTemplate *t, const char *json, char **out_report, char **out_err);
+int32_t ohs_save(const OhsTemplate *t, int32_t format, uint8_t **out, size_t *out_len, char **out_err);
+void ohs_string_free(char *s);
+void ohs_bytes_free(uint8_t *p, size_t len);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

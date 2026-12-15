@@ -1,0 +1,15 @@
+[package]
+name = "openhwp-sdk-cli"
+description = "openhwp-gen: 서식 채우기 명령줄 도구"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "openhwp-gen"
+path = "src/main.rs"
+
+[dependencies]
+openhwp-sdk-core = { path = "../core" }
+serde_json.workspace = true

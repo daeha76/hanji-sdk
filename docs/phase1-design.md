@@ -1,0 +1,54 @@
+# 1단계 설계: HWPX/PDF 생성 SDK (C안)
+
+작성 2026-12-15 · 결정: C안(Rust 코어 공유 + .NET/웹 바인딩) · 저장소: openhwp-sdk (별도)
+
+## 목표
+ERP 서버·데스크톱이 "서식 파일 + 데이터 → HWPX/HWP/PDF"를 한 줄로 만들게 한다. 편집 UI는 1단계 범위 밖.
+
+## rhwp 0.9.2에서 이미 되는 것 (crate 소스로 확인)
+| 필요 기능 | rhwp API |
+| --- | --- |
+| 열기 (HWP/HWPX) | `DocumentCore::from_bytes`, `from_bytes_with_password` |
+| 누름틀 목록 | `collect_all_fields`, `get_field_list_json` |
+| 누름틀 채우기 (같은 이름 N번째 포함) | `set_field_value_by_name`, `set_field_value_by_name_at` |
+| 표 행 추가 | `insert_table_row_native`, `insert_table_row_by_path_native` |
+| 저장 | `export_hwpx_native`, `export_hwp_native`, 암호 저장 변형 |
+| 쪽 렌더 / PDF | `render_page_svg_native` → `renderer::pdf::svgs_to_pdf` |
+
+결론: 1단계 핵심은 새 엔진이 아니라 **안전한 래퍼 + 바인딩 + 템플릿 규칙**이다.
+
+## 구조
+```
+crates/
+  hwpgen-core   Rust. rhwp 감싸기. Template 열기 → fill(JSON) → save(hwpx|hwp|pdf). 저장 후 재열기 검증(openhwp core 방식 재사용)
+  hwpgen-ffi    C ABI (cdylib). 핸들 + UTF-8 JSON in/out + 오류 코드. panic은 catch_unwind
+bindings/
+  dotnet/       OpenHwp.Sdk NuGet. P/Invoke(LibraryImport), runtimes/{win-x64,osx-arm64,linux-x64}/native
+  (이후) java/, python/, wasm/
+cli/            hwpgen fill template.hwpx data.json -o out.pdf   (서버·CI·테스트용)
+tests/fixtures  ERP 서식 샘플 + 기대 결과(쪽수·텍스트 지문)
+```
+
+## .NET API 초안
+```csharp
+using var tpl = HwpTemplate.Open("견적서.hwpx");
+tpl.Fields;                                  // 이름, 위치, 반복 횟수
+tpl.Fill(new { 거래처 = "동일", 합계 = "1,200,000" });
+tpl.FillTable("품목표", rows);               // 표 반복 행 (2단계 초반)
+tpl.Save("out.hwpx");  tpl.SavePdf("out.pdf");
+```
+데이터는 내부적으로 JSON 한 덩어리로 FFI를 넘긴다(호출 횟수 최소화, 다른 언어 바인딩 재사용).
+
+## 템플릿 규칙 (ERP 쪽 약속)
+- 값 자리 = 한글의 누름틀, 이름 = 데이터 키
+- 반복 표 = 표 이름(또는 첫 행 누름틀 접두어 `행.`)으로 지정, 마지막 데이터 행을 복제
+
+## 1단계 완료 관문
+1. 실제 ERP 서식 10종(견적서, 거래명세서, 기안문 등) 채우기 → 한글에서 열었을 때 깨짐 없음
+2. 같은 결과를 win-x64 / osx-arm64 / linux-x64 NuGet에서 재현
+3. PDF는 글꼴 대체 경고를 리포트로 돌려줌
+
+## 열린 질문
+- rhwp 버전 고정(=0.9.2, openhwp와 동일) 후 올리는 주기
+- 표 반복 행: rhwp 행 복제 시 셀 누름틀 이름 유지 여부 — 구현 첫 주에 실험
+- PDF 글꼴: 서버 환경(리눅스)에 한글 글꼴이 없으면 rhwp가 Noto CJK 대체 글꼴을 찾다가 경고 후 글자가 빈칸이 될 수 있음(2026-12-15 컨테이너에서 확인). 동봉 범위(OFL만)와 글꼴 경로 지정 API 필요

@@ -1,0 +1,129 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace OpenHwp.Sdk;
+
+/// <summary>저장 형식</summary>
+public enum HwpOutputFormat { Hwpx = 0, Hwp = 1, Pdf = 2 }
+
+/// <summary>서식 안의 누름틀 하나</summary>
+public sealed record HwpField(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("occurrence")] int Occurrence,
+    [property: JsonPropertyName("value")] string Value,
+    [property: JsonPropertyName("guide")] string Guide,
+    [property: JsonPropertyName("cell")] bool Cell);
+
+/// <summary>채우기 결과</summary>
+public sealed record FillReport(
+    [property: JsonPropertyName("filled")] int Filled,
+    [property: JsonPropertyName("unknown_keys")] IReadOnlyList<string> UnknownKeys,
+    [property: JsonPropertyName("unfilled_fields")] IReadOnlyList<string> UnfilledFields,
+    [property: JsonPropertyName("overflow")] IReadOnlyDictionary<string, int> Overflow);
+
+/// <summary>SDK 오류. <see cref="Code"/>: 1 인자, 2 내부, 10 열기, 20 데이터, 30 채우기, 40 저장, 50 검증</summary>
+public sealed class HwpSdkException(int code, string message) : Exception(message)
+{
+    public int Code { get; } = code;
+}
+
+/// <summary>
+/// HWP/HWPX 서식 하나. 누름틀 이름 = 데이터 키.
+/// <code>
+/// using var tpl = HwpTemplate.Open("견적서.hwpx");
+/// tpl.Fill(new { 거래처 = "동일", 합계 = 1200000 });
+/// tpl.Save("out.pdf");
+/// </code>
+/// 한 인스턴스를 여러 스레드에서 동시에 쓰지 마세요.
+/// </summary>
+public sealed class HwpTemplate : IDisposable
+{
+    private IntPtr _handle;
+
+    private HwpTemplate(IntPtr handle) => _handle = handle;
+
+    /// <summary>네이티브 SDK 버전</summary>
+    public static string NativeVersion =>
+        System.Runtime.InteropServices.Marshal.PtrToStringUTF8(Native.Version()) ?? "";
+
+    public static HwpTemplate Open(string path) => Open(File.ReadAllBytes(path));
+
+    public static unsafe HwpTemplate Open(ReadOnlySpan<byte> data)
+    {
+        fixed (byte* p = data)
+        {
+            int code = Native.Open(p, (nuint)data.Length, out var handle, out var err);
+            Check(code, err);
+            return new HwpTemplate(handle);
+        }
+    }
+
+    public int PageCount => (int)Native.PageCount(Handle);
+
+    /// <summary>누름틀 목록 (문서 순서)</summary>
+    public IReadOnlyList<HwpField> Fields
+    {
+        get
+        {
+            Check(Native.Fields(Handle, out var json, out var err), err);
+            return JsonSerializer.Deserialize<List<HwpField>>(Native.TakeString(json) ?? "[]")!;
+        }
+    }
+
+    /// <summary>
+    /// 객체·딕셔너리로 채운다. 값이 배열이면 같은 이름의 누름틀에 문서 순서대로 하나씩 넣는다.
+    /// </summary>
+    public FillReport Fill(object data) => FillJson(JsonSerializer.Serialize(data));
+
+    public FillReport FillJson(string json)
+    {
+        Check(Native.Fill(Handle, json, out var report, out var err), err);
+        return JsonSerializer.Deserialize<FillReport>(Native.TakeString(report) ?? "{}")!;
+    }
+
+    /// <summary>저장한 바이트. HWP/HWPX는 다시 열어 검증한 결과만 돌려준다.</summary>
+    public byte[] Save(HwpOutputFormat format)
+    {
+        Check(Native.Save(Handle, (int)format, out var p, out var len, out var err), err);
+        try
+        {
+            var bytes = new byte[(int)len];
+            System.Runtime.InteropServices.Marshal.Copy(p, bytes, 0, bytes.Length);
+            return bytes;
+        }
+        finally { Native.BytesFree(p, len); }
+    }
+
+    /// <summary>확장자(.hwpx·.hwp·.pdf)로 형식을 골라 파일에 저장한다.</summary>
+    public void Save(string path)
+    {
+        var format = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".hwpx" => HwpOutputFormat.Hwpx,
+            ".hwp" => HwpOutputFormat.Hwp,
+            ".pdf" => HwpOutputFormat.Pdf,
+            var ext => throw new ArgumentException($"지원하지 않는 확장자: {ext}", nameof(path)),
+        };
+        File.WriteAllBytes(path, Save(format));
+    }
+
+    public void Dispose()
+    {
+        if (_handle != IntPtr.Zero)
+        {
+            Native.Close(_handle);
+            _handle = IntPtr.Zero;
+        }
+        GC.SuppressFinalize(this);
+    }
+
+    ~HwpTemplate() => Dispose();
+
+    private IntPtr Handle => _handle != IntPtr.Zero ? _handle : throw new ObjectDisposedException(nameof(HwpTemplate));
+
+    private static void Check(int code, IntPtr err)
+    {
+        var message = Native.TakeString(err);
+        if (code != 0) throw new HwpSdkException(code, message ?? $"오류 코드 {code}");
+    }
+}

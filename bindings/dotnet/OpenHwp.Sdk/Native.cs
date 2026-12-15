@@ -1,0 +1,44 @@
+using System.Runtime.InteropServices;
+
+namespace OpenHwp.Sdk;
+
+/// <summary>crates/ffi 의 C ABI. 공개 API는 <see cref="HwpTemplate"/>를 쓴다.</summary>
+internal static unsafe partial class Native
+{
+    private const string Lib = "openhwp_sdk";
+
+    [LibraryImport(Lib, EntryPoint = "ohs_version")]
+    internal static partial IntPtr Version();
+
+    [LibraryImport(Lib, EntryPoint = "ohs_open")]
+    internal static partial int Open(byte* data, nuint len, out IntPtr template, out IntPtr err);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_close")]
+    internal static partial void Close(IntPtr template);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_page_count")]
+    internal static partial uint PageCount(IntPtr template);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_fields")]
+    internal static partial int Fields(IntPtr template, out IntPtr json, out IntPtr err);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_fill", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int Fill(IntPtr template, string json, out IntPtr report, out IntPtr err);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_save")]
+    internal static partial int Save(IntPtr template, int format, out IntPtr bytes, out nuint len, out IntPtr err);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_string_free")]
+    internal static partial void StringFree(IntPtr s);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_bytes_free")]
+    internal static partial void BytesFree(IntPtr p, nuint len);
+
+    /// <summary>Rust 문자열을 읽고 바로 돌려준다.</summary>
+    internal static string? TakeString(IntPtr s)
+    {
+        if (s == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUTF8(s); }
+        finally { StringFree(s); }
+    }
+}

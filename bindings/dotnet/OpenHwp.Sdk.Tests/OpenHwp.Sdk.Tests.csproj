@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../OpenHwp.Sdk/OpenHwp.Sdk.csproj" />
+  </ItemGroup>
+  <!-- 로컬 개발: cargo build (release) 결과를 테스트 출력 폴더로 복사 -->
+  <ItemGroup>
+    <None Include="../../../target/release/libopenhwp_sdk.so" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/libopenhwp_sdk.so')" />
+    <None Include="../../../target/release/libopenhwp_sdk.dylib" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/libopenhwp_sdk.dylib')" />
+    <None Include="../../../target/release/openhwp_sdk.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/openhwp_sdk.dll')" />
+    <None Include="../../../tests/fixtures/**" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

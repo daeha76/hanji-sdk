@@ -1,0 +1,16 @@
+[package]
+name = "openhwp-sdk-ffi"
+description = "openhwp-sdk C ABI (.NET·Java·Python 바인딩용)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "openhwp_sdk"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+openhwp-sdk-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
