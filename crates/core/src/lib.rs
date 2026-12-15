@@ -12,7 +12,9 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+mod image;
 mod table;
+pub use image::ImageOptions;
 pub use table::{CellInfo, RowsOptions, RowsReport, TableAddr, TableInfo};
 
 /// 입력 파일 형식 (내용의 매직 바이트로 판별)
@@ -127,6 +129,8 @@ pub struct FillReport {
     pub overflow: BTreeMap<String, usize>,
     /// 반복 행으로 채운 표 (데이터 키별)
     pub tables: BTreeMap<String, RowsReport>,
+    /// 그림을 넣은 셀 수 (셀 이름별)
+    pub images: BTreeMap<String, usize>,
 }
 
 /// PDF 저장 옵션. 서버(특히 리눅스)에 한글 글꼴이 없을 때 글꼴 폴더를 지정한다.
@@ -245,6 +249,8 @@ impl Template {
     /// - `"키": [{"품명": "A", "수량": 1}, ...]` → 표 반복 행. 객체의 키는 셀 이름(또는 셀 안
     ///   누름틀 이름)이고, `"키"`는 보고서에 쓰는 이름표일 뿐이다. 자세한 규칙은 [`Template::fill_rows`]
     /// - `"키": {"rows": [...], "keep_extra_rows": true}` → 옵션을 준 표 반복 행
+    /// - `"키": {"image": "<base64>", "width_mm": 20}` → 이름이 `키`인 모든 셀에 그림
+    ///   ([`ImageOptions`]: `width_mm`·`height_mm`·`keep_text`)
     /// - 숫자·참/거짓은 글자로 바꿔 넣고, `null`은 건너뛴다
     ///
     /// 표 반복 행을 먼저 채운 뒤(행 수가 바뀌므로) 나머지 값을 넣는다.
@@ -279,13 +285,37 @@ impl Template {
             }
         }
 
-        // 2) 일반 누름틀
+        // 2) 그림 (반복 행으로 늘어난 셀에도 들어가도록 표 다음에)
+        for (key, v) in obj {
+            let Some((data, opts)) = image_spec(v)? else {
+                continue;
+            };
+            let n = self
+                .fields()
+                .iter()
+                .filter(|f| f.cell && f.name == *key)
+                .count();
+            if n == 0 {
+                report.unknown_keys.push(key.clone());
+                continue;
+            }
+            for i in 0..n {
+                self.set_cell_image(key, i, &data, &opts)?;
+            }
+            given.insert(key.clone());
+            report.images.insert(key.clone(), n);
+        }
+
+        // 3) 일반 누름틀
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
         for f in self.fields() {
             *counts.entry(f.name).or_insert(0) += 1;
         }
         for (key, v) in obj {
-            if report.tables.contains_key(key) || rows_spec(v)?.is_some() {
+            if report.tables.contains_key(key)
+                || rows_spec(v)?.is_some()
+                || image_spec(v)?.is_some()
+            {
                 continue;
             }
             let Some(&count) = counts.get(key) else {
@@ -312,6 +342,18 @@ impl Template {
             .cloned()
             .collect();
         Ok(report)
+    }
+
+    /// 이름이 `name`인 셀 중 `occurrence`번째(0부터, 셀 이름만 센다)에 그림을 넣는다.
+    /// PNG·JPEG·GIF·BMP. 크기를 안 주면 셀 안쪽에 비율을 지켜 맞춘다.
+    pub fn set_cell_image(
+        &mut self,
+        name: &str,
+        occurrence: usize,
+        data: &[u8],
+        options: &ImageOptions,
+    ) -> Result<()> {
+        image::set_cell_image(&mut self.core, name, occurrence, data, options)
     }
 
     /// 서식의 모든 표 (문서 순서, 표 안 표 포함). 셀 이름·글자·보이는 열 번호를 준다.
@@ -377,6 +419,28 @@ impl Template {
 }
 
 /// 값이 표 반복 행 지정이면 (행들, 옵션)을 돌려준다.
+/// 값이 그림 지정(`{"image": base64, ...}`)이면 (바이트, 옵션)을 돌려준다.
+fn image_spec(v: &Value) -> Result<Option<(Vec<u8>, ImageOptions)>> {
+    use base64::Engine as _;
+    let Some(o) = v.as_object() else {
+        return Ok(None);
+    };
+    let Some(b64) = o.get("image") else {
+        return Ok(None);
+    };
+    let b64 = b64
+        .as_str()
+        .ok_or_else(|| Error::Data("\"image\"는 base64 글자여야 해요".into()))?;
+    let data = base64::engine::general_purpose::STANDARD
+        .decode(b64.trim())
+        .map_err(|e| Error::Data(format!("\"image\" base64: {e}")))?;
+    let mut opts = o.clone();
+    opts.remove("image");
+    let opts: ImageOptions =
+        serde_json::from_value(Value::Object(opts)).map_err(|e| Error::Data(e.to_string()))?;
+    Ok(Some((data, opts)))
+}
+
 type RowsSpec = (Vec<serde_json::Map<String, Value>>, RowsOptions);
 
 fn rows_spec(v: &Value) -> Result<Option<RowsSpec>> {
@@ -388,6 +452,7 @@ fn rows_spec(v: &Value) -> Result<Option<RowsSpec>> {
     };
     match v {
         Value::Array(items) => Ok(as_rows(items).map(|r| (r, RowsOptions::default()))),
+        Value::Object(o) if o.contains_key("image") => Ok(None),
         Value::Object(o) => {
             let rows = o.get("rows").and_then(Value::as_array).ok_or_else(|| {
                 Error::Data("표 지정 객체에는 \"rows\" 배열이 있어야 해요".into())

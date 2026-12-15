@@ -10,3 +10,5 @@ publish = false
 rhwp.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+imagesize = "0.14"
+base64 = "0.22"

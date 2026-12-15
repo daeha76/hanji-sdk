@@ -56,3 +56,4 @@ tpl.Save("out.hwpx");  tpl.SavePdf("out.pdf");
 - NuGet 배포: `.github/workflows/release.yml`(수동 실행 또는 v* 태그). win-x64·linux-x64·linux-arm64(glibc 2.35, ubuntu-22.04)·osx-arm64·osx-x64 네이티브 → 패키지 → 4개 OS에서 실제 설치 점검(bindings/dotnet/PackageSmoke). nuget.org 업로드는 태그 + `NUGET_API_KEY` 비밀값이 있을 때만
 - 표 셀 위치: 한글·openhwp에서 셀 크기를 조절한 서식에는 폭 0인 보이지 않는 격자 칸이 남을 수 있음(openhwp fc49586, 패치 0009). 반복 행·셀 지정은 격자 열 번호가 아니라 셀 누름틀 이름으로 찾고, 열 번호가 꼭 필요하면 폭 0 칸을 빼고 센다. 이런 서식을 테스트 샘플에 넣는다
 - PDF 글꼴: 서버 환경(리눅스)에 한글 글꼴이 없으면 rhwp가 Noto CJK 대체 글꼴을 찾다가 경고 후 글자가 빈칸이 될 수 있음(2026-12-15 컨테이너에서 확인). 동봉 범위(OFL만)와 글꼴 경로 지정 API 필요
+- 셀 그림(2026-12-15 구현, `crates/core/src/image.rs`): 이름 붙은 셀 문단 안에 그림을 넣는다(rhwp `insert_picture_in_cell_native`, 한글에서 셀 커서로 넣은 것과 같은 구조라 행·쪽과 함께 움직임). 저장된 셀 높이는 최소값이라 조판된 셀 상자 높이와 비교해 맞춤. 누름틀 자리(본문) 그림은 아직 없음
