@@ -1,0 +1,14 @@
+<!-- NuGet 패키지 점검용: 만든 .nupkg를 실제로 설치해 각 OS에서 네이티브 라이브러리가 로드되는지 본다.
+     release.yml이 로컬 피드(OHS_FEED)와 버전(OHS_VERSION)을 넘긴다. 솔루션·CI 테스트에는 넣지 않는다. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RestoreAdditionalProjectSources>$(OHS_FEED)</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenHwp.Sdk" Version="$(OHS_VERSION)" />
+  </ItemGroup>
+</Project>

@@ -52,6 +52,7 @@ tpl.Save("out.hwpx");  tpl.SavePdf("out.pdf");
 ## 열린 질문
 - rhwp 버전 고정(=0.9.2, openhwp와 동일) 후 올리는 주기
 - ~~표 반복 행: rhwp 행 복제 시 셀 누름틀 이름 유지 여부~~ → 해결(2026-12-15). rhwp `insert_row`는 새 셀을 빈 셀로 만들고 이름을 잇지 않으며, 템플릿으로 아래 행(합계 행일 수 있음)을 먼저 쓴다. 그래서 SDK가 모델에서 행을 넣은 뒤 반복 구간 마지막 행의 셀을 통째로 복제(셀 이름·문단·테두리, 누름틀 아이디는 새로 매김)하고 문서를 한 번 재구성한다. 구현: `crates/core/src/table.rs`
-- 표 반복 행 속도: 값마다 rhwp `set_field_value_by_name_at`이 재조판해 300행×4열이 디버그 빌드 약 8초. 다음 단계에서 셀 글자를 모델에 직접 넣고 한 번만 재조판하도록 개선
+- 표 반복 행 속도: 값마다 rhwp `set_field_value_by_name_at`이 문서 전체 필드 수집·구역 재조판을 해서 행 수의 제곱으로 늘어난다. release(LTO 끔) 실측 100행 0.13초, 300행 1.1초(`cargo test --release --test table -- --ignored 속도`). 견적·명세서 규모엔 충분, 수천 행이 필요해지면 셀 글자를 모델에 직접 넣고 한 번만 재조판하도록 개선
+- NuGet 배포: `.github/workflows/release.yml`(수동 실행 또는 v* 태그). win-x64·linux-x64·linux-arm64(glibc 2.35, ubuntu-22.04)·osx-arm64·osx-x64 네이티브 → 패키지 → 4개 OS에서 실제 설치 점검(bindings/dotnet/PackageSmoke). nuget.org 업로드는 태그 + `NUGET_API_KEY` 비밀값이 있을 때만
 - 표 셀 위치: 한글·openhwp에서 셀 크기를 조절한 서식에는 폭 0인 보이지 않는 격자 칸이 남을 수 있음(openhwp fc49586, 패치 0009). 반복 행·셀 지정은 격자 열 번호가 아니라 셀 누름틀 이름으로 찾고, 열 번호가 꼭 필요하면 폭 0 칸을 빼고 센다. 이런 서식을 테스트 샘플에 넣는다
 - PDF 글꼴: 서버 환경(리눅스)에 한글 글꼴이 없으면 rhwp가 Noto CJK 대체 글꼴을 찾다가 경고 후 글자가 빈칸이 될 수 있음(2026-12-15 컨테이너에서 확인). 동봉 범위(OFL만)와 글꼴 경로 지정 API 필요
