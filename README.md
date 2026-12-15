@@ -40,6 +40,18 @@ tpl.FillTable("품목", items.Select(i => new { 품명 = i.Name, 수량 = i.Qty,
 - 합계 행처럼 구간 아래에 있는 행은 그대로 아래로 밀려요.
 - `tpl.Tables`(명령줄: `openhwp-gen tables`)로 표·셀 이름을 확인할 수 있어요.
 
+### 그림 넣기 (도장·서명·로고·사진)
+
+그림이 들어갈 표 셀에 셀 이름을 붙이세요. PNG·JPEG·GIF·BMP를 넣을 수 있어요.
+
+```csharp
+tpl.SetCellImage("도장", File.ReadAllBytes("stamp.png"), new ImageOptions { WidthMm = 20, KeepText = true });
+// JSON: { "도장": { "image": "<base64>", "width_mm": 20, "keep_text": true } }
+```
+
+- 크기를 안 주면 셀 안쪽에 비율을 지켜 맞춰요. 한쪽만 주면 다른 쪽은 그림 비율로 정해요.
+- 같은 이름 셀이 여러 개면(반복 행 포함) 모두에 넣어요. 기본은 셀 글자를 지우고, `KeepText`면 글자 위에 얹어요.
+
 ### 서버에서 PDF 만들 때 (글꼴)
 
 한글 글꼴이 없는 리눅스 서버에서는 PDF의 한글이 빈칸이나 다른 글꼴로 나올 수 있어요.
@@ -101,7 +113,7 @@ NuGet 패키지는 GitHub Actions의 **Release** 워크플로로 만들어요(�
 ## 로드맵
 
 1. 생성 SDK: 누름틀 채우기, HWPX/HWP/PDF 저장, PDF 글꼴 폴더 지정·대체 보고서, 표 반복 행 ← 지금
-2. NuGet(win-x64·osx-arm64·osx-x64·linux-x64·linux-arm64) 배포 ← 워크플로 준비됨, 이미지 넣기
+2. NuGet(win-x64·osx-arm64·osx-x64·linux-x64·linux-arm64) 배포 ← 워크플로 준비됨, 셀 그림 넣기 ← 됨
 3. 뷰어 컨트롤(WinForms·WPF·Avalonia), 웹 컴포넌트
 4. 양식 입력 편집, HwpCtrl 호환 API
 

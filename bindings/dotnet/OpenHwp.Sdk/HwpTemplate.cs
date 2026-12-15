@@ -20,7 +20,17 @@ public sealed record FillReport(
     [property: JsonPropertyName("unknown_keys")] IReadOnlyList<string> UnknownKeys,
     [property: JsonPropertyName("unfilled_fields")] IReadOnlyList<string> UnfilledFields,
     [property: JsonPropertyName("overflow")] IReadOnlyDictionary<string, int> Overflow,
-    [property: JsonPropertyName("tables")] IReadOnlyDictionary<string, RowsReport>? Tables);
+    [property: JsonPropertyName("tables")] IReadOnlyDictionary<string, RowsReport>? Tables,
+    [property: JsonPropertyName("images")] IReadOnlyDictionary<string, int>? Images);
+
+/// <summary>셀 그림 옵션. 크기를 안 주면 셀 안쪽에 비율을 지켜 맞춰요. 한쪽만 주면 다른 쪽은 그림 비율로 정해요.</summary>
+public sealed record ImageOptions
+{
+    [JsonPropertyName("width_mm")] public double? WidthMm { get; init; }
+    [JsonPropertyName("height_mm")] public double? HeightMm { get; init; }
+    /// <summary>셀 글자를 지우지 않고 그림을 얹어요 (예: 이름 위에 도장)</summary>
+    [JsonPropertyName("keep_text")] public bool KeepText { get; init; }
+}
 
 /// <summary>표 반복 행 채우기 결과</summary>
 public sealed record RowsReport(
@@ -39,7 +49,8 @@ public sealed record HwpTableCell(
     [property: JsonPropertyName("row_span")] int RowSpan,
     [property: JsonPropertyName("col_span")] int ColSpan,
     [property: JsonPropertyName("name")] string? Name,
-    [property: JsonPropertyName("text")] string Text);
+    [property: JsonPropertyName("text")] string Text,
+    [property: JsonPropertyName("pictures")] int Pictures);
 
 /// <summary>서식 안의 표 하나 (문서 순서)</summary>
 public sealed record HwpTable(
@@ -173,6 +184,23 @@ public sealed class HwpTemplate : IDisposable
         };
         var report = FillJson(JsonSerializer.Serialize(payload));
         return report.Tables is { } t && t.TryGetValue(label, out var r) ? r : null;
+    }
+
+    /// <summary>
+    /// 이름이 <paramref name="cellName"/>인 모든 셀에 그림(PNG·JPEG·GIF·BMP)을 넣는다. 도장·서명·로고·사진용.
+    /// </summary>
+    /// <returns>그림을 넣은 셀 수 (그 이름의 셀이 없으면 0)</returns>
+    public int SetCellImage(string cellName, ReadOnlySpan<byte> image, ImageOptions? options = null)
+    {
+        var spec = new Dictionary<string, object?>
+        {
+            ["image"] = Convert.ToBase64String(image),
+            ["width_mm"] = options?.WidthMm,
+            ["height_mm"] = options?.HeightMm,
+            ["keep_text"] = options?.KeepText ?? false,
+        };
+        var report = FillJson(JsonSerializer.Serialize(new Dictionary<string, object> { [cellName] = spec }));
+        return report.Images is { } m && m.TryGetValue(cellName, out var n) ? n : 0;
     }
 
     public FillReport FillJson(string json)

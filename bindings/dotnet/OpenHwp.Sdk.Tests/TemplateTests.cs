@@ -90,4 +90,15 @@ public class TemplateTests
         using var t = HwpTemplate.Open(Fixture("Table.hwpx"));
         Assert.Null(t.FillTable("없음", [new { zzz = 1 }]));
     }
+
+    [Fact]
+    public void 셀에_그림을_넣는다()
+    {
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEElEQVR4nGP4z8AARwzIHABvqgf5gNwAKAAAAABJRU5ErkJggg==");
+        using var t = HwpTemplate.Open(Fixture("Table.hwpx"));
+        Assert.Equal(1, t.SetCellImage("표1", png, new ImageOptions { WidthMm = 10 }));
+        Assert.Equal(0, t.SetCellImage("없는셀", png));
+        using var again = HwpTemplate.Open(t.Save(HwpOutputFormat.Hwp));
+        Assert.Equal(1, again.Tables[0].Cells.Single(c => c.Row == 0 && c.Col == 0).Pictures);
+    }
 }
