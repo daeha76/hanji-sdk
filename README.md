@@ -64,6 +64,10 @@ if (!fonts.IsClean)
 `tpl.PdfFontReport(options)`(명령줄: `openhwp-gen fonts 서식.hwpx --font-dir /opt/fonts`)는 PDF 없이 보고서만 만들어
 서버 글꼴 점검에 써요. 보고서를 함께 만들면 PDF 저장 시간이 더 들어요.
 
+문서 글꼴 후보(함초롬·맑은 고딕·Noto CJK KR 등)가 서버에 하나도 없으면, 숫자·영문이 이모지 글꼴로 찍히지 않도록
+SDK가 서버에 있는 한글 글꼴(없으면 일반 글꼴)을 대신 써요. 무엇을 썼는지는 보고서의 `fallback_fonts`에 나와요.
+이 경우 PDF의 문서 개요(목차 책갈피)는 빠져요. 제대로 된 결과를 원하면 Noto CJK KR을 두세요.
+
 ### 명령줄
 
 ```sh

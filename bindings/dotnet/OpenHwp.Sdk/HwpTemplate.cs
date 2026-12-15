@@ -72,7 +72,8 @@ public sealed record PdfFontReport(
     [property: JsonPropertyName("fonts")] IReadOnlyList<PdfFontUse> Fonts,
     [property: JsonPropertyName("missing_fonts")] IReadOnlyList<string> MissingFonts,
     [property: JsonPropertyName("missing_glyphs")] int MissingGlyphs,
-    [property: JsonPropertyName("missing_chars")] string MissingChars)
+    [property: JsonPropertyName("missing_chars")] string MissingChars,
+    [property: JsonPropertyName("fallback_fonts")] IReadOnlyDictionary<string, string>? FallbackFonts)
 {
     /// <summary>모든 문서 글꼴이 서버에 있고 빈 네모(□)로 찍힌 글자도 없으면 true</summary>
     [JsonIgnore] public bool IsClean => MissingFonts.Count == 0 && MissingGlyphs == 0;

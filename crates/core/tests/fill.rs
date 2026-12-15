@@ -120,3 +120,23 @@ fn pdf_글꼴_보고서() {
         }
     }
 }
+
+#[test]
+fn pdf_숫자는_이모지_글꼴로_찍히지_않는다() {
+    // 한글 글꼴이 없는 서버에서 rhwp 글꼴 사슬이 이모지 글꼴을 기본으로 골라
+    // 숫자가 컬러 이모지로 찍히던 문제 (Table.hwpx 에는 숫자가 많다)
+    let t = Template::open(&fixture("Table.hwpx")).unwrap();
+    let (pdf, report) = t.save_pdf_with_report(&PdfOptions::default()).unwrap();
+    assert!(pdf.starts_with(b"%PDF"));
+    for f in &report.fonts {
+        for u in &f.used {
+            assert!(
+                !u.family.to_ascii_lowercase().contains("emoji"),
+                "{} → {} ({}자)",
+                f.requested,
+                u.family,
+                u.glyphs
+            );
+        }
+    }
+}

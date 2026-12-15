@@ -355,11 +355,11 @@ impl Template {
     }
 
     /// 옵션을 주어 PDF로 저장한다 (인쇄용 렌더링: 빈 누름틀 안내문은 찍히지 않음).
+    ///
+    /// 문서 글꼴 사슬의 한글 글꼴이 서버에 하나도 없으면, 숫자·라틴 글자가 이모지 글꼴로
+    /// 찍히지 않도록 서버에 있는 글꼴을 끼워 넣어 만든다(이때 PDF 문서 개요는 빠진다).
     pub fn save_pdf(&self, options: &PdfOptions) -> Result<Vec<u8>> {
-        let pages: Vec<u32> = (0..self.core.page_count()).collect();
-        self.core
-            .render_pages_pdf_native_with_options(&pages, &options.to_rhwp())
-            .map_err(|e| Error::Save(e.to_string()))
+        fonts::PdfPlan::new(options).save_pdf(&self.core)
     }
 
     /// PDF로 저장하고, 서버에 없어 다른 글꼴로 바뀐 문서 글꼴을 보고서로 함께 돌려준다.
