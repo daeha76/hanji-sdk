@@ -127,7 +127,28 @@ pub unsafe extern "C" fn ohs_fields(
     })
 }
 
+/// 표 목록을 JSON 배열로 돌려준다 (셀 이름·글자·보이는 열 번호 포함).
+///
+/// # Safety
+/// `t`는 유효한 핸들, `out_json`은 쓸 수 있는 포인터.
+#[no_mangle]
+pub unsafe extern "C" fn ohs_tables(
+    t: *const OhsTemplate,
+    out_json: *mut *mut c_char,
+    out_err: *mut *mut c_char,
+) -> i32 {
+    run(out_err, || {
+        if t.is_null() || out_json.is_null() {
+            set_err(out_err, "핸들/out 인자가 비었어요");
+            return OHS_ERR_ARGUMENT;
+        }
+        *out_json = to_c(serde_json_string(&(*t).0.tables()));
+        OHS_OK
+    })
+}
+
 /// JSON 객체로 누름틀을 채우고, 보고서(JSON)를 돌려준다. `out_report`는 NULL 허용.
+/// 값이 객체 배열이면 표 반복 행으로 채운다 (`Template::fill_json` 참고).
 ///
 /// # Safety
 /// `t`는 유효한 핸들, `json`은 NUL로 끝나는 UTF-8.

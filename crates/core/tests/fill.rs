@@ -10,7 +10,13 @@ fn 누름틀_목록() {
     let t = Template::open(&fixture("field-01.hwp")).unwrap();
     let fields = t.fields();
     assert!(!fields.is_empty(), "field-01.hwp 에는 누름틀이 있어야 함");
-    eprintln!("{:#?}", fields.iter().map(|f| (&f.name, f.occurrence, f.cell)).collect::<Vec<_>>());
+    eprintln!(
+        "{:#?}",
+        fields
+            .iter()
+            .map(|f| (&f.name, f.occurrence, f.cell))
+            .collect::<Vec<_>>()
+    );
 }
 
 #[test]
@@ -26,7 +32,10 @@ fn 채우고_저장하면_값이_남는다() {
         let bytes = t.save(fmt).unwrap();
         let again = Template::open(&bytes).unwrap();
         assert!(
-            again.fields().iter().any(|f| f.name == name && f.value == "오픈HWP 테스트"),
+            again
+                .fields()
+                .iter()
+                .any(|f| f.name == name && f.value == "오픈HWP 테스트"),
             "{fmt:?} 저장본에 값이 없음"
         );
     }
@@ -71,7 +80,10 @@ fn pdf_글꼴_폴더_지정() {
     };
     let pdf = t.save_pdf(&opts).unwrap();
     let has = |needle: &[u8]| pdf.windows(needle.len()).any(|w| w == needle);
-    assert!(has(b"NotoSansCJK"), "PDF에 지정 폴더의 글꼴이 임베드되지 않음");
+    assert!(
+        has(b"NotoSansCJK"),
+        "PDF에 지정 폴더의 글꼴이 임베드되지 않음"
+    );
 }
 
 #[test]
