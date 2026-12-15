@@ -113,3 +113,15 @@ fn pdf도_된다() {
     assert!(t.page_count() >= before);
     assert!(t.save(OutputFormat::Pdf).unwrap().starts_with(b"%PDF"));
 }
+
+/// 속도 측정용: cargo test --release --test table -- --ignored --nocapture 속도
+#[test]
+#[ignore]
+fn 속도() {
+    for n in [100, 300] {
+        let mut t = Template::open(&fixture("Table.hwpx")).unwrap();
+        let s = std::time::Instant::now();
+        t.fill_json(&serde_json::json!({ "성적": rows(n) }).to_string()).unwrap();
+        eprintln!("{n}행 채우기 {:?}", s.elapsed());
+    }
+}

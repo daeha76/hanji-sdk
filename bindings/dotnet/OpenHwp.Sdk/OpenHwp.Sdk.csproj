@@ -11,9 +11,12 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/daeha76/openhwp-sdk</RepositoryUrl>
     <PackageTags>hwp;hwpx;hangul;document;pdf;erp</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <!-- 네이티브 라이브러리: CI가 runtimes/{rid}/native/ 에 libopenhwp_sdk 를 넣는다 -->
   <ItemGroup>
     <None Include="runtimes/**/*" Pack="true" PackagePath="runtimes" Condition="Exists('runtimes')" />
+    <None Include="../../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../../NOTICE.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

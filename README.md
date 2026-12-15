@@ -78,10 +78,13 @@ cargo build --release            # libopenhwp_sdk 만들기
 dotnet test bindings/dotnet/OpenHwp.Sdk.Tests
 ```
 
+NuGet 패키지는 GitHub Actions의 **Release** 워크플로로 만들어요(수동 실행 → `nupkg` 아티팩트).
+`v0.1.0-beta.1` 같은 태그를 push하면 같은 과정 뒤에, `NUGET_API_KEY` 비밀값이 있을 때 nuget.org에 올려요.
+
 ## 로드맵
 
 1. 생성 SDK: 누름틀 채우기, HWPX/HWP/PDF 저장, PDF 글꼴 폴더 지정, 표 반복 행 ← 지금
-2. NuGet(win-x64·osx-arm64·linux-x64) 배포, 이미지 넣기, 반복 행 속도 개선
+2. NuGet(win-x64·osx-arm64·osx-x64·linux-x64·linux-arm64) 배포 ← 워크플로 준비됨, 이미지 넣기
 3. 뷰어 컨트롤(WinForms·WPF·Avalonia), 웹 컴포넌트
 4. 양식 입력 편집, HwpCtrl 호환 API
 
