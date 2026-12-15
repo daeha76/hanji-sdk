@@ -28,6 +28,9 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "ohs_save")]
     internal static partial int Save(IntPtr template, int format, out IntPtr bytes, out nuint len, out IntPtr err);
 
+    [LibraryImport(Lib, EntryPoint = "ohs_save_pdf", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int SavePdf(IntPtr template, string? optionsJson, out IntPtr bytes, out nuint len, out IntPtr err);
+
     [LibraryImport(Lib, EntryPoint = "ohs_string_free")]
     internal static partial void StringFree(IntPtr s);
 

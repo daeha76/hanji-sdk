@@ -36,6 +36,14 @@ public class TemplateTests
     }
 
     [Fact]
+    public void PDF_옵션으로_저장한다()
+    {
+        using var t = HwpTemplate.Open(Fixture("field-01.hwp"));
+        var pdf = t.SavePdf(new PdfOptions { EmbedText = false });
+        Assert.Equal("%PDF"u8.ToArray(), pdf[..4]);
+    }
+
+    [Fact]
     public void 잘못된_파일은_코드_10으로_실패한다()
     {
         var ex = Assert.Throws<HwpSdkException>(() => HwpTemplate.Open("not a hwp"u8));

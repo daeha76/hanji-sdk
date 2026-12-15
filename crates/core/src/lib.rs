@@ -7,7 +7,7 @@
 //! - HWP/HWPX 저장 직후 다시 열어 보는 검증
 
 use rhwp::DocumentCore;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -124,6 +124,59 @@ pub struct FillReport {
     pub overflow: BTreeMap<String, usize>,
 }
 
+/// PDF 저장 옵션. 서버(특히 리눅스)에 한글 글꼴이 없을 때 글꼴 폴더를 지정한다.
+///
+/// 글꼴 탐색 순서: `font_dirs` → 환경변수 `RHWP_FONT_PATH` → 시스템 글꼴.
+///
+/// 주의(rhwp 0.9.2 실측): 문서 글꼴 이름 목록(예: 함초롬돋움, 맑은 고딕, Noto Sans KR,
+/// Noto Sans CJK KR, Pretendard …)에 있는 글꼴이 하나라도 있어야 그 글꼴로 찍힌다.
+/// 목록에 없는 글꼴(예: 나눔고딕)을 `fallback_*`로 지정해도 실제로는 시스템의 아무
+/// 한글 글꼴이 먼저 잡힐 수 있다. 서버에는 Noto Sans/Serif CJK KR(OFL)을 두는 것을 권장한다.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PdfOptions {
+    /// 먼저 찾아볼 글꼴 폴더 (예: `/opt/fonts`)
+    pub font_dirs: Vec<String>,
+    /// 문서 글꼴이 없을 때 쓸 명조 계열 글꼴 이름 (예: "나눔명조")
+    pub fallback_serif: Option<String>,
+    /// 문서 글꼴이 없을 때 쓸 고딕 계열 글꼴 이름 (예: "나눔고딕")
+    pub fallback_sans: Option<String>,
+    /// 고정폭 대체 글꼴 이름
+    pub fallback_mono: Option<String>,
+    /// false면 글자를 도형으로 바꿔 메모리를 아끼지만 PDF에서 글자 선택·검색이 안 된다
+    pub embed_text: bool,
+}
+
+impl Default for PdfOptions {
+    fn default() -> Self {
+        Self {
+            font_dirs: Vec::new(),
+            fallback_serif: None,
+            fallback_sans: None,
+            fallback_mono: None,
+            embed_text: true,
+        }
+    }
+}
+
+impl PdfOptions {
+    fn to_rhwp(&self) -> rhwp::renderer::pdf::PdfExportOptions {
+        let mut o = rhwp::renderer::pdf::PdfExportOptions::default();
+        o.font_paths = self.font_dirs.iter().map(Into::into).collect();
+        if let Some(f) = &self.fallback_serif {
+            o.fallback_serif = f.clone();
+        }
+        if let Some(f) = &self.fallback_sans {
+            o.fallback_sans = f.clone();
+        }
+        if let Some(f) = &self.fallback_mono {
+            o.fallback_mono = f.clone();
+        }
+        o.embed_text = self.embed_text;
+        o
+    }
+}
+
 /// 열린 서식 하나
 pub struct Template {
     core: DocumentCore,
@@ -228,12 +281,7 @@ impl Template {
     /// 저장한다. HWP/HWPX는 다시 열어 쪽수·텍스트가 같은지 확인한 바이트만 돌려준다.
     pub fn save(&self, format: OutputFormat) -> Result<Vec<u8>> {
         match format {
-            OutputFormat::Pdf => {
-                let pages: Vec<u32> = (0..self.core.page_count()).collect();
-                self.core
-                    .render_pages_pdf_native(&pages)
-                    .map_err(|e| Error::Save(e.to_string()))
-            }
+            OutputFormat::Pdf => self.save_pdf(&PdfOptions::default()),
             OutputFormat::Hwpx | OutputFormat::Hwp => {
                 let bytes = if format == OutputFormat::Hwpx {
                     self.core.export_hwpx_native()
@@ -245,6 +293,14 @@ impl Template {
                 Ok(bytes)
             }
         }
+    }
+
+    /// 옵션을 주어 PDF로 저장한다 (인쇄용 렌더링: 빈 누름틀 안내문은 찍히지 않음).
+    pub fn save_pdf(&self, options: &PdfOptions) -> Result<Vec<u8>> {
+        let pages: Vec<u32> = (0..self.core.page_count()).collect();
+        self.core
+            .render_pages_pdf_native_with_options(&pages, &options.to_rhwp())
+            .map_err(|e| Error::Save(e.to_string()))
     }
 
     fn verify(&self, bytes: &[u8]) -> Result<()> {

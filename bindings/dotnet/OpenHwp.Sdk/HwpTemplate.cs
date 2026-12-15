@@ -21,6 +21,22 @@ public sealed record FillReport(
     [property: JsonPropertyName("unfilled_fields")] IReadOnlyList<string> UnfilledFields,
     [property: JsonPropertyName("overflow")] IReadOnlyDictionary<string, int> Overflow);
 
+/// <summary>
+/// PDF 저장 옵션. 한글 글꼴이 없는 서버(특히 리눅스)에서는 <see cref="FontDirs"/>에 글꼴 폴더를 지정하세요.
+/// 탐색 순서: FontDirs → 환경변수 RHWP_FONT_PATH → 시스템 글꼴.
+/// </summary>
+public sealed record PdfOptions
+{
+    [JsonPropertyName("font_dirs")] public IReadOnlyList<string> FontDirs { get; init; } = [];
+    /// <summary>문서 글꼴이 없을 때 쓸 명조 계열 (예: "NanumMyeongjo")</summary>
+    [JsonPropertyName("fallback_serif")] public string? FallbackSerif { get; init; }
+    /// <summary>문서 글꼴이 없을 때 쓸 고딕 계열 (예: "NanumGothic")</summary>
+    [JsonPropertyName("fallback_sans")] public string? FallbackSans { get; init; }
+    [JsonPropertyName("fallback_mono")] public string? FallbackMono { get; init; }
+    /// <summary>false면 메모리를 덜 쓰지만 PDF에서 글자 선택·검색이 안 돼요.</summary>
+    [JsonPropertyName("embed_text")] public bool EmbedText { get; init; } = true;
+}
+
 /// <summary>SDK 오류. <see cref="Code"/>: 1 인자, 2 내부, 10 열기, 20 데이터, 30 채우기, 40 저장, 50 검증</summary>
 public sealed class HwpSdkException(int code, string message) : Exception(message)
 {
@@ -85,6 +101,11 @@ public sealed class HwpTemplate : IDisposable
     public byte[] Save(HwpOutputFormat format)
     {
         Check(Native.Save(Handle, (int)format, out var p, out var len, out var err), err);
+        return TakeBytes(p, len);
+    }
+
+    private static byte[] TakeBytes(IntPtr p, nuint len)
+    {
         try
         {
             var bytes = new byte[(int)len];
@@ -94,9 +115,22 @@ public sealed class HwpTemplate : IDisposable
         finally { Native.BytesFree(p, len); }
     }
 
-    /// <summary>확장자(.hwpx·.hwp·.pdf)로 형식을 골라 파일에 저장한다.</summary>
-    public void Save(string path)
+    /// <summary>옵션을 주어 PDF로 저장한다.</summary>
+    public byte[] SavePdf(PdfOptions? options = null)
     {
+        var json = options is null ? null : JsonSerializer.Serialize(options);
+        Check(Native.SavePdf(Handle, json, out var p, out var len, out var err), err);
+        return TakeBytes(p, len);
+    }
+
+    /// <summary>확장자(.hwpx·.hwp·.pdf)로 형식을 골라 파일에 저장한다.</summary>
+    public void Save(string path, PdfOptions? pdfOptions = null)
+    {
+        if (pdfOptions is not null && Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            File.WriteAllBytes(path, SavePdf(pdfOptions));
+            return;
+        }
         var format = Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".hwpx" => HwpOutputFormat.Hwpx,

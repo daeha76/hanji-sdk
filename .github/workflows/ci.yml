@@ -26,6 +26,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: 한글 글꼴 준비 (리눅스, PDF 글꼴 테스트용)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/fonts" && cd "$RUNNER_TEMP/fonts"
+          apt-get download fonts-noto-cjk
+          dpkg -x fonts-noto-cjk_*.deb x
+          echo "OHS_TEST_FONT_DIR=$RUNNER_TEMP/fonts/x/usr/share/fonts/opentype/noto" >> "$GITHUB_ENV"
       - name: cargo test
         run: cargo test --locked
       - name: cargo build --release (네이티브 라이브러리)

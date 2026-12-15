@@ -1,4 +1,4 @@
-use openhwp_sdk_core::{Error, OutputFormat, Template};
+use openhwp_sdk_core::{Error, OutputFormat, PdfOptions, Template};
 
 fn fixture(name: &str) -> Vec<u8> {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/");
@@ -53,4 +53,30 @@ fn 잘못된_데이터() {
     let mut t = Template::open(&fixture("field-01.hwp")).unwrap();
     assert!(matches!(t.fill_json("[1,2]"), Err(Error::Data(_))));
     assert!(matches!(Template::open(b"not hwp"), Err(Error::Open(_))));
+}
+
+/// 글꼴 폴더를 지정하면 그 글꼴이 PDF에 들어간다.
+/// OHS_TEST_FONT_DIR(Noto Sans CJK KR이 든 폴더)가 없으면 건너뛴다.
+#[test]
+fn pdf_글꼴_폴더_지정() {
+    let Ok(dir) = std::env::var("OHS_TEST_FONT_DIR") else {
+        eprintln!("OHS_TEST_FONT_DIR 없음 — 건너뜀");
+        return;
+    };
+    let mut t = Template::open(&fixture("field-01.hwp")).unwrap();
+    t.fill_json(r#"{"회사명":"동일 주식회사"}"#).unwrap();
+    let opts = PdfOptions {
+        font_dirs: vec![dir],
+        ..PdfOptions::default()
+    };
+    let pdf = t.save_pdf(&opts).unwrap();
+    let has = |needle: &[u8]| pdf.windows(needle.len()).any(|w| w == needle);
+    assert!(has(b"NotoSansCJK"), "PDF에 지정 폴더의 글꼴이 임베드되지 않음");
+}
+
+#[test]
+fn pdf_옵션_json() {
+    let o: PdfOptions = serde_json::from_str(r#"{"font_dirs":["/opt/fonts"]}"#).unwrap();
+    assert!(o.embed_text);
+    assert_eq!(o.font_dirs, vec!["/opt/fonts".to_string()]);
 }

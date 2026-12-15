@@ -7,7 +7,7 @@
 //! - panic은 경계 밖으로 내보내지 않는다(`OHS_ERR_PANIC`).
 //! - 한 핸들을 여러 스레드에서 동시에 쓰면 안 된다.
 
-use openhwp_sdk_core::{Error, OutputFormat, Template};
+use openhwp_sdk_core::{Error, OutputFormat, PdfOptions, Template};
 use std::ffi::{c_char, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr;
@@ -188,6 +188,50 @@ pub unsafe extern "C" fn ohs_save(
             }
         };
         match (*t).0.save(fmt) {
+            Ok(bytes) => {
+                let boxed = bytes.into_boxed_slice();
+                *out_len = boxed.len();
+                *out = Box::into_raw(boxed).cast();
+                OHS_OK
+            }
+            Err(e) => fail(out_err, &e),
+        }
+    })
+}
+
+/// 옵션을 주어 PDF로 저장한다. `options_json`은 NULL이면 기본값.
+/// 예: `{"font_dirs":["/opt/fonts"],"fallback_sans":"NanumGothic","embed_text":true}`
+///
+/// # Safety
+/// `t`는 유효한 핸들, `options_json`은 NUL로 끝나는 UTF-8 또는 NULL, `out`·`out_len`은 쓸 수 있는 포인터.
+#[no_mangle]
+pub unsafe extern "C" fn ohs_save_pdf(
+    t: *const OhsTemplate,
+    options_json: *const c_char,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+    out_err: *mut *mut c_char,
+) -> i32 {
+    run(out_err, || {
+        if t.is_null() || out.is_null() || out_len.is_null() {
+            set_err(out_err, "핸들/out 인자가 비었어요");
+            return OHS_ERR_ARGUMENT;
+        }
+        *out = ptr::null_mut();
+        *out_len = 0;
+        let options = if options_json.is_null() {
+            PdfOptions::default()
+        } else {
+            let parsed = CStr::from_ptr(options_json)
+                .to_str()
+                .map_err(|e| e.to_string())
+                .and_then(|j| serde_json::from_str::<PdfOptions>(j).map_err(|e| e.to_string()));
+            match parsed {
+                Ok(o) => o,
+                Err(m) => return fail(out_err, &Error::Data(format!("PDF 옵션: {m}"))),
+            }
+        };
+        match (*t).0.save_pdf(&options) {
             Ok(bytes) => {
                 let boxed = bytes.into_boxed_slice();
                 *out_len = boxed.len();

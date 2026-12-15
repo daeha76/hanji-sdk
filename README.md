@@ -24,6 +24,18 @@ tpl.Save("견적서-동일.pdf");      // .hwpx · .hwp · .pdf
 - `report`로 서식에 없는 키(오타)와 안 채운 누름틀을 확인할 수 있어요.
 - HWP/HWPX 저장은 다시 열어 검증한 결과만 돌려줘요.
 
+### 서버에서 PDF 만들 때 (글꼴)
+
+한글 글꼴이 없는 리눅스 서버에서는 PDF의 한글이 빈칸이나 다른 글꼴로 나올 수 있어요.
+Noto Sans/Serif CJK KR(OFL) 같은 글꼴을 한 폴더에 두고 알려 주세요.
+
+```csharp
+tpl.Save("out.pdf", new PdfOptions { FontDirs = ["/opt/fonts"] });
+```
+
+환경변수 `RHWP_FONT_PATH=/opt/fonts`로 지정해도 돼요. 문서에 쓰인 글꼴(함초롬, 맑은 고딕 등)이나
+Noto CJK KR처럼 엔진이 아는 이름의 글꼴이어야 그 글꼴로 찍혀요.
+
 ### 명령줄
 
 ```sh
@@ -51,7 +63,7 @@ dotnet test bindings/dotnet/OpenHwp.Sdk.Tests
 
 ## 로드맵
 
-1. 생성 SDK: 누름틀 채우기, HWPX/HWP/PDF 저장 ← 지금
+1. 생성 SDK: 누름틀 채우기, HWPX/HWP/PDF 저장, PDF 글꼴 폴더 지정 ← 지금
 2. 표 반복 행, 이미지 넣기, NuGet(win-x64·osx-arm64·linux-x64) 배포
 3. 뷰어 컨트롤(WinForms·WPF·Avalonia), 웹 컴포넌트
 4. 양식 입력 편집, HwpCtrl 호환 API
