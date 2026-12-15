@@ -240,17 +240,9 @@ pub unsafe extern "C" fn ohs_save_pdf(
         }
         *out = ptr::null_mut();
         *out_len = 0;
-        let options = if options_json.is_null() {
-            PdfOptions::default()
-        } else {
-            let parsed = CStr::from_ptr(options_json)
-                .to_str()
-                .map_err(|e| e.to_string())
-                .and_then(|j| serde_json::from_str::<PdfOptions>(j).map_err(|e| e.to_string()));
-            match parsed {
-                Ok(o) => o,
-                Err(m) => return fail(out_err, &Error::Data(format!("PDF 옵션: {m}"))),
-            }
+        let options = match pdf_options(options_json) {
+            Ok(o) => o,
+            Err(e) => return fail(out_err, &e),
         };
         match (*t).0.save_pdf(&options) {
             Ok(bytes) => {
@@ -262,6 +254,93 @@ pub unsafe extern "C" fn ohs_save_pdf(
             Err(e) => fail(out_err, &e),
         }
     })
+}
+
+/// PDF로 저장하고 글꼴 대체 보고서(JSON)를 함께 돌려준다. `out_report`는 NULL 허용.
+/// 보고서: `{"fonts":[{"requested","found","glyphs","substituted_glyphs","used":[{"family","glyphs"}],"pages"}],
+/// "missing_fonts":[...],"missing_glyphs":0,"missing_chars":""}`
+///
+/// # Safety
+/// `ohs_save_pdf`와 같다. `out_report`는 쓸 수 있는 포인터 또는 NULL.
+#[no_mangle]
+pub unsafe extern "C" fn ohs_save_pdf_report(
+    t: *const OhsTemplate,
+    options_json: *const c_char,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+    out_report: *mut *mut c_char,
+    out_err: *mut *mut c_char,
+) -> i32 {
+    run(out_err, || {
+        if t.is_null() || out.is_null() || out_len.is_null() {
+            set_err(out_err, "핸들/out 인자가 비었어요");
+            return OHS_ERR_ARGUMENT;
+        }
+        *out = ptr::null_mut();
+        *out_len = 0;
+        if !out_report.is_null() {
+            *out_report = ptr::null_mut();
+        }
+        let options = match pdf_options(options_json) {
+            Ok(o) => o,
+            Err(e) => return fail(out_err, &e),
+        };
+        match (*t).0.save_pdf_with_report(&options) {
+            Ok((bytes, report)) => {
+                if !out_report.is_null() {
+                    *out_report = to_c(serde_json_string(&report));
+                }
+                let boxed = bytes.into_boxed_slice();
+                *out_len = boxed.len();
+                *out = Box::into_raw(boxed).cast();
+                OHS_OK
+            }
+            Err(e) => fail(out_err, &e),
+        }
+    })
+}
+
+/// PDF를 만들지 않고 글꼴 대체 보고서(JSON)만 돌려준다 (서버 글꼴 점검용).
+///
+/// # Safety
+/// `t`는 유효한 핸들, `options_json`은 NUL로 끝나는 UTF-8 또는 NULL, `out_json`은 쓸 수 있는 포인터.
+#[no_mangle]
+pub unsafe extern "C" fn ohs_pdf_font_report(
+    t: *const OhsTemplate,
+    options_json: *const c_char,
+    out_json: *mut *mut c_char,
+    out_err: *mut *mut c_char,
+) -> i32 {
+    run(out_err, || {
+        if t.is_null() || out_json.is_null() {
+            set_err(out_err, "핸들/out 인자가 비었어요");
+            return OHS_ERR_ARGUMENT;
+        }
+        *out_json = ptr::null_mut();
+        let options = match pdf_options(options_json) {
+            Ok(o) => o,
+            Err(e) => return fail(out_err, &e),
+        };
+        match (*t).0.pdf_font_report(&options) {
+            Ok(report) => {
+                *out_json = to_c(serde_json_string(&report));
+                OHS_OK
+            }
+            Err(e) => fail(out_err, &e),
+        }
+    })
+}
+
+/// NULL이면 기본값
+unsafe fn pdf_options(options_json: *const c_char) -> Result<PdfOptions, Error> {
+    if options_json.is_null() {
+        return Ok(PdfOptions::default());
+    }
+    CStr::from_ptr(options_json)
+        .to_str()
+        .map_err(|e| e.to_string())
+        .and_then(|j| serde_json::from_str::<PdfOptions>(j).map_err(|e| e.to_string()))
+        .map_err(|m| Error::Data(format!("PDF 옵션: {m}")))
 }
 
 /// # Safety

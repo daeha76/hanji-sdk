@@ -1086,6 +1086,8 @@ dependencies = [
  "rhwp",
  "serde",
  "serde_json",
+ "ttf-parser",
+ "usvg 0.45.1",
 ]
 
 [[package]]

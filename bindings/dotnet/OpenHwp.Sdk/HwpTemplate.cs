@@ -75,6 +75,35 @@ public sealed record PdfOptions
     [JsonPropertyName("embed_text")] public bool EmbedText { get; init; } = true;
 }
 
+/// <summary>
+/// PDF 글꼴 대체 보고서. 서버에 문서 글꼴이 없으면 <see cref="MissingFonts"/>에 이름이 들어가요.
+/// PDF와 같은 글자 배치로 만든 실제 사용 결과예요.
+/// </summary>
+public sealed record PdfFontReport(
+    [property: JsonPropertyName("fonts")] IReadOnlyList<PdfFontUse> Fonts,
+    [property: JsonPropertyName("missing_fonts")] IReadOnlyList<string> MissingFonts,
+    [property: JsonPropertyName("missing_glyphs")] int MissingGlyphs,
+    [property: JsonPropertyName("missing_chars")] string MissingChars,
+    [property: JsonPropertyName("fallback_fonts")] IReadOnlyDictionary<string, string>? FallbackFonts)
+{
+    /// <summary>모든 문서 글꼴이 서버에 있고 빈 네모(□)로 찍힌 글자도 없으면 true</summary>
+    [JsonIgnore] public bool IsClean => MissingFonts.Count == 0 && MissingGlyphs == 0;
+}
+
+/// <summary>문서 글꼴 하나의 사용 결과. <see cref="Used"/>는 실제로 찍은 글꼴(많이 쓴 순).</summary>
+public sealed record PdfFontUse(
+    [property: JsonPropertyName("requested")] string Requested,
+    [property: JsonPropertyName("found")] bool Found,
+    [property: JsonPropertyName("glyphs")] int Glyphs,
+    [property: JsonPropertyName("substituted_glyphs")] int SubstitutedGlyphs,
+    [property: JsonPropertyName("used")] IReadOnlyList<PdfUsedFace> Used,
+    [property: JsonPropertyName("pages")] IReadOnlyList<int> Pages);
+
+/// <summary>실제로 찍은 글꼴과 글자 수</summary>
+public sealed record PdfUsedFace(
+    [property: JsonPropertyName("family")] string Family,
+    [property: JsonPropertyName("glyphs")] int Glyphs);
+
 /// <summary>SDK 오류. <see cref="Code"/>: 1 인자, 2 내부, 10 열기, 20 데이터, 30 채우기, 40 저장, 50 검증</summary>
 public sealed class HwpSdkException(int code, string message) : Exception(message)
 {
@@ -204,6 +233,29 @@ public sealed class HwpTemplate : IDisposable
         var json = options is null ? null : JsonSerializer.Serialize(options);
         Check(Native.SavePdf(Handle, json, out var p, out var len, out var err), err);
         return TakeBytes(p, len);
+    }
+
+    /// <summary>
+    /// PDF로 저장하고 글꼴 대체 보고서를 함께 돌려준다. 보고서 때문에 <see cref="SavePdf"/>보다 시간이 더 든다.
+    /// <code>
+    /// var (pdf, fonts) = tpl.SavePdfWithReport(new PdfOptions { FontDirs = ["/opt/fonts"] });
+    /// if (!fonts.IsClean) log.Warn($"글꼴 대체: {string.Join(", ", fonts.MissingFonts)}");
+    /// </code>
+    /// </summary>
+    public (byte[] Pdf, PdfFontReport Fonts) SavePdfWithReport(PdfOptions? options = null)
+    {
+        var json = options is null ? null : JsonSerializer.Serialize(options);
+        Check(Native.SavePdfReport(Handle, json, out var p, out var len, out var report, out var err), err);
+        var bytes = TakeBytes(p, len);
+        return (bytes, JsonSerializer.Deserialize<PdfFontReport>(Native.TakeString(report) ?? "{}")!);
+    }
+
+    /// <summary>PDF를 만들지 않고 글꼴 대체 보고서만 만든다 (서버 글꼴 점검용).</summary>
+    public PdfFontReport PdfFontReport(PdfOptions? options = null)
+    {
+        var json = options is null ? null : JsonSerializer.Serialize(options);
+        Check(Native.PdfFontReport(Handle, json, out var report, out var err), err);
+        return JsonSerializer.Deserialize<PdfFontReport>(Native.TakeString(report) ?? "{}")!;
     }
 
     /// <summary>확장자(.hwpx·.hwp·.pdf)로 형식을 골라 파일에 저장한다.</summary>

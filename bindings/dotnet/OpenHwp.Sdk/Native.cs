@@ -34,6 +34,12 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "ohs_save_pdf", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int SavePdf(IntPtr template, string? optionsJson, out IntPtr bytes, out nuint len, out IntPtr err);
 
+    [LibraryImport(Lib, EntryPoint = "ohs_save_pdf_report", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int SavePdfReport(IntPtr template, string? optionsJson, out IntPtr bytes, out nuint len, out IntPtr report, out IntPtr err);
+
+    [LibraryImport(Lib, EntryPoint = "ohs_pdf_font_report", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int PdfFontReport(IntPtr template, string? optionsJson, out IntPtr json, out IntPtr err);
+
     [LibraryImport(Lib, EntryPoint = "ohs_string_free")]
     internal static partial void StringFree(IntPtr s);
 
