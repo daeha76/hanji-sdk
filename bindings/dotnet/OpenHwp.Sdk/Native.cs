@@ -28,6 +28,9 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "ohs_fill", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int Fill(IntPtr template, string json, out IntPtr report, out IntPtr err);
 
+    [LibraryImport(Lib, EntryPoint = "ohs_name_cells", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int NameCells(IntPtr template, string json, out uint count, out IntPtr err);
+
     [LibraryImport(Lib, EntryPoint = "ohs_save")]
     internal static partial int Save(IntPtr template, int format, out IntPtr bytes, out nuint len, out IntPtr err);
 

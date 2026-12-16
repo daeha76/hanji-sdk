@@ -133,6 +133,8 @@ pub struct FillReport {
     pub tables: BTreeMap<String, RowsReport>,
     /// 그림을 넣은 셀 수 (셀 이름별)
     pub images: BTreeMap<String, usize>,
+    /// `"$replace"`로 바꾼 글자 자리 수
+    pub replaced: usize,
 }
 
 /// PDF 저장 옵션. 서버(특히 리눅스)에 한글 글꼴이 없을 때 글꼴 폴더를 지정한다.
@@ -253,6 +255,8 @@ impl Template {
     /// - `"키": {"rows": [...], "keep_extra_rows": true}` → 옵션을 준 표 반복 행
     /// - `"키": {"image": "<base64>", "width_mm": 20}` → 이름이 `키`인 모든 셀에 그림
     ///   ([`ImageOptions`]: `width_mm`·`height_mm`·`keep_text`)
+    /// - `"$replace": [{"table"?, "find", "with"}]` → 문장 속 글자 자리 바꾸기 ([`Template::replace_text`]).
+    ///   `$`로 시작하는 키는 SDK 예약어다
     /// - 숫자·참/거짓은 글자로 바꿔 넣고, `null`은 건너뛴다
     ///
     /// 표 반복 행을 먼저 채운 뒤(행 수가 바뀌므로) 나머지 값을 넣는다.
@@ -264,6 +268,17 @@ impl Template {
 
         let mut report = FillReport::default();
         let mut given: BTreeSet<String> = BTreeSet::new();
+
+        // 0) 글자 자리 바꾸기 ("$replace"): 누름틀을 둘 수 없는 문장 속 자리 (예: "년    월    일")
+        if let Some(spec) = obj.get("$replace") {
+            report.replaced = self.replace_json(spec)?;
+        }
+        let obj: serde_json::Map<String, Value> = obj
+            .iter()
+            .filter(|(k, _)| !k.starts_with('$'))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        let obj = &obj;
 
         // 1) 표 반복 행
         for (key, v) in obj {
@@ -377,6 +392,115 @@ impl Template {
         options: &RowsOptions,
     ) -> Result<Option<RowsReport>> {
         table::fill_rows(&mut self.core, rows, options)
+    }
+
+    /// 글자 자리 바꾸기. `table`을 주면 그 표 안에서만(표를 찾는 말은 [`Template::name_cells_json`]과
+    /// 같다), 안 주면 문서 전체에서 `find`를 모두 `with`로 바꾼다. 글자 모양은 지운 글자를 잇는다.
+    /// 바꾼 수를 돌려준다.
+    pub fn replace_text(&mut self, table: Option<&str>, find: &str, with: &str) -> Result<usize> {
+        if find.is_empty() {
+            return Ok(0);
+        }
+        let hits_json = self
+            .core
+            .search_all_text_native(find, true, true)
+            .map_err(|e| Error::Fill(e.to_string()))?;
+        let hits: Vec<Value> =
+            serde_json::from_str(&hits_json).map_err(|e| Error::Fill(e.to_string()))?;
+        let scope = match table {
+            None => None,
+            Some(sel) => {
+                let all = self.tables();
+                let i = table::find_table(&all, sel)
+                    .ok_or_else(|| Error::Data(format!("표를 찾지 못했어요: \"{sel}\"")))?;
+                Some((all[i].addr.section, all[i].addr.para))
+            }
+        };
+        let picked: Vec<usize> = hits
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| match scope {
+                None => true,
+                Some((sec, para)) => {
+                    h.get("cellContext").is_some()
+                        && h["sec"].as_u64() == Some(sec as u64)
+                        && h["para"].as_u64() == Some(para as u64)
+                }
+            })
+            .map(|(i, _)| i)
+            .collect();
+        // 뒤에서부터 바꿔야 앞 매치 번호가 그대로다
+        for &n in picked.iter().rev() {
+            self.core
+                .replace_nth_native(find, with, true, n)
+                .map_err(|e| Error::Fill(e.to_string()))?;
+        }
+        Ok(picked.len())
+    }
+
+    /// `"$replace": [{"table": "자기평가서", "find": "년    월    일", "with": "2026년 12월 16일"}]`
+    fn replace_json(&mut self, spec: &Value) -> Result<usize> {
+        let items = spec
+            .as_array()
+            .ok_or_else(|| Error::Data("\"$replace\"는 배열이어야 해요".into()))?;
+        let mut n = 0;
+        for it in items {
+            let s = |k: &str| it.get(k).and_then(Value::as_str);
+            let (Some(find), Some(with)) = (s("find"), s("with")) else {
+                return Err(Error::Data(
+                    "\"$replace\" 항목에는 \"find\"와 \"with\" 글자가 있어야 해요".into(),
+                ));
+            };
+            n += self.replace_text(s("table"), find, with)?;
+        }
+        Ok(n)
+    }
+
+    /// 서식 준비: 누름틀·셀 이름이 없는 서식(관공서 별지 서식 등)의 빈 칸에 셀 이름을 붙인다.
+    /// 한 번 붙여 저장해 두면 그다음부터는 [`Template::fill_json`]으로 이름만 써서 채운다.
+    ///
+    /// ```json
+    /// { "감리자지정 신청서": { "사업주체_상호": [4, 3], "감리원_성명": [[20, 2], [21, 2]] },
+    ///   "#5": { "신용평가등급_평점": [4, 8] } }
+    /// ```
+    /// 바깥 키는 표를 찾는 말(그 글자가 든 첫 표, 또는 `#번호`), 안쪽은 셀 이름 → [행, 열]
+    /// ([`Template::tables`]의 `row`·`col`). 붙인 이름 수를 돌려준다.
+    pub fn name_cells_json(&mut self, json: &str) -> Result<usize> {
+        let value: Value = serde_json::from_str(json).map_err(|e| Error::Data(e.to_string()))?;
+        let obj = value
+            .as_object()
+            .ok_or_else(|| Error::Data("최상위는 JSON 객체여야 해요".into()))?;
+        let all = self.tables();
+        let mut named = 0;
+        for (selector, cells) in obj {
+            let i = table::find_table(&all, selector)
+                .ok_or_else(|| Error::Data(format!("표를 찾지 못했어요: \"{selector}\"")))?;
+            let cells = cells.as_object().ok_or_else(|| {
+                Error::Data(format!("\"{selector}\": 셀 이름 → [행, 열] 객체여야 해요"))
+            })?;
+            for (name, pos) in cells {
+                // [행, 열] 하나, 또는 [[행, 열], ...] 여러 칸(같은 이름 → 배열 값으로 차례대로 채움)
+                let list: Vec<&Value> = match pos.as_array() {
+                    Some(a) if a.first().is_some_and(Value::is_array) => a.iter().collect(),
+                    _ => vec![pos],
+                };
+                for p in list {
+                    let rc = p.as_array().and_then(|a| {
+                        a.iter()
+                            .map(|v| v.as_u64().and_then(|n| u16::try_from(n).ok()))
+                            .collect::<Option<Vec<u16>>>()
+                    });
+                    let Some(&[row, col]) = rc.as_deref() else {
+                        return Err(Error::Data(format!(
+                            "\"{name}\": [행, 열] 또는 [[행, 열], ...] 이어야 해요"
+                        )));
+                    };
+                    table::name_cell(&mut self.core, &all[i].addr, row, col, name)?;
+                    named += 1;
+                }
+            }
+        }
+        Ok(named)
     }
 
     /// 저장한다. HWP/HWPX는 다시 열어 쪽수·텍스트가 같은지 확인한 바이트만 돌려준다.

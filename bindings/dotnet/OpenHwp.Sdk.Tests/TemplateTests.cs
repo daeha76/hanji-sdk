@@ -101,4 +101,24 @@ public class TemplateTests
         using var again = HwpTemplate.Open(t.Save(HwpOutputFormat.Hwp));
         Assert.Equal(1, again.Tables[0].Cells.Single(c => c.Row == 0 && c.Col == 0).Pictures);
     }
+
+    [Fact]
+    public void 이름_없는_칸에_셀_이름을_붙여_채우고_문장_속_글자를_바꾼다()
+    {
+        using var t = HwpTemplate.Open(Fixture("Table.hwpx"));
+        var named = t.NameCells(new Dictionary<string, object>
+        {
+            ["국어"] = new Dictionary<string, int[][]> { ["과목"] = [[0, 1], [0, 2]] },
+        });
+        Assert.Equal(2, named);
+
+        using var prepared = HwpTemplate.Open(t.Save(HwpOutputFormat.Hwp));
+        var report = prepared.Fill(new { 과목 = new[] { "KOR", "ENG" } });
+        Assert.Equal(2, report.Filled);
+        Assert.Equal(1, prepared.ReplaceText("개똥이", "홍길동", table: "수학"));
+
+        var cells = prepared.Tables[0].Cells;
+        Assert.Equal("KOR", cells.Single(c => c.Row == 0 && c.Col == 1).Text);
+        Assert.Equal("홍길동", cells.Single(c => c.Row == 1 && c.Col == 0).Text);
+    }
 }

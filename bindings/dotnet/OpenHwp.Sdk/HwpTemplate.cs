@@ -21,7 +21,8 @@ public sealed record FillReport(
     [property: JsonPropertyName("unfilled_fields")] IReadOnlyList<string> UnfilledFields,
     [property: JsonPropertyName("overflow")] IReadOnlyDictionary<string, int> Overflow,
     [property: JsonPropertyName("tables")] IReadOnlyDictionary<string, RowsReport>? Tables,
-    [property: JsonPropertyName("images")] IReadOnlyDictionary<string, int>? Images);
+    [property: JsonPropertyName("images")] IReadOnlyDictionary<string, int>? Images,
+    [property: JsonPropertyName("replaced")] int Replaced = 0);
 
 /// <summary>셀 그림 옵션. 크기를 안 주면 셀 안쪽에 비율을 지켜 맞춰요. 한쪽만 주면 다른 쪽은 그림 비율로 정해요.</summary>
 public sealed record ImageOptions
@@ -201,6 +202,39 @@ public sealed class HwpTemplate : IDisposable
         };
         var report = FillJson(JsonSerializer.Serialize(new Dictionary<string, object> { [cellName] = spec }));
         return report.Images is { } m && m.TryGetValue(cellName, out var n) ? n : 0;
+    }
+
+    /// <summary>
+    /// 서식 준비: 누름틀·셀 이름이 없는 서식(관공서 별지 서식 등)의 빈 칸에 셀 이름을 붙인다.
+    /// 한 번 붙여 <see cref="Save(string)"/>로 저장해 두면 그다음부터는 <see cref="Fill"/>로 이름만 써서 채운다.
+    /// 바깥 키 = 표를 찾는 말(그 글자가 든 첫 표, 또는 "#번호"), 안쪽 = 셀 이름 → [행, 열] 또는 [[행, 열], ...].
+    /// 행·열은 <see cref="Tables"/>의 Row·Col 이에요.
+    /// <code>
+    /// tpl.NameCells(new Dictionary&lt;string, object&gt; {
+    ///     ["감리자지정 신청서"] = new Dictionary&lt;string, int[][]&gt; { ["사업주체_상호"] = [[4, 3]] } });
+    /// </code>
+    /// </summary>
+    /// <returns>이름을 붙인 칸 수</returns>
+    public int NameCells(object map) => NameCellsJson(JsonSerializer.Serialize(map));
+
+    /// <summary><see cref="NameCells"/>와 같고, 지도를 JSON 글자로 받는다 (예: 파일에서 읽은 셀 지도).</summary>
+    public int NameCellsJson(string json)
+    {
+        Check(Native.NameCells(Handle, json, out var n, out var err), err);
+        return (int)n;
+    }
+
+    /// <summary>
+    /// 문장 속 글자 자리를 바꾼다(예: "년    월    일" → "2026년 12월 16일"). 누름틀을 둘 수 없는 자리용.
+    /// <paramref name="table"/>을 주면 그 표 안에서만 바꾼다. 글자 모양은 지운 글자를 잇는다.
+    /// </summary>
+    /// <returns>바꾼 수</returns>
+    public int ReplaceText(string find, string with, string? table = null)
+    {
+        var item = new Dictionary<string, string> { ["find"] = find, ["with"] = with };
+        if (table is not null) item["table"] = table;
+        var payload = new Dictionary<string, object> { ["$replace"] = new[] { item } };
+        return FillJson(JsonSerializer.Serialize(payload)).Replaced;
     }
 
     public FillReport FillJson(string json)
