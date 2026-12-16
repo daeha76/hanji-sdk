@@ -28,6 +28,7 @@ int32_t ohs_tables(const OhsTemplate *t, char **out_json, char **out_err);
 /* json 값이 객체 배열이면 표 반복 행: {"품목":[{"품명":"A","수량":1}]} 또는 {"품목":{"rows":[...],"keep_extra_rows":true}}
    값이 {"image":"<base64>"}이면 그 이름의 셀 모두에 그림: {"도장":{"image":"...","width_mm":20,"height_mm":null,"keep_text":false}} */
 int32_t ohs_fill(OhsTemplate *t, const char *json, char **out_report, char **out_err);
+int32_t ohs_name_cells(OhsTemplate *t, const char *json, uint32_t *out_count, char **out_err);
 int32_t ohs_save(const OhsTemplate *t, int32_t format, uint8_t **out, size_t *out_len, char **out_err);
 /* options_json: NULL 이면 기본값. {"font_dirs":[...],"fallback_sans":"...","fallback_serif":"...","fallback_mono":"...","embed_text":true} */
 int32_t ohs_save_pdf(const OhsTemplate *t, const char *options_json, uint8_t **out, size_t *out_len, char **out_err);

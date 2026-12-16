@@ -80,6 +80,27 @@ if (!fonts.IsClean)
 SDK가 서버에 있는 한글 글꼴(없으면 일반 글꼴)을 대신 써요. 무엇을 썼는지는 보고서의 `fallback_fonts`에 나와요.
 이 경우 PDF의 문서 개요(목차 책갈피)는 빠져요. 제대로 된 결과를 원하면 Noto CJK KR을 두세요.
 
+### 누름틀이 없는 서식 (관공서 별지 서식 등)
+
+한글에서 누름틀을 넣기 어려운 서식은 **코드로 한 번 칸에 이름을 붙여** 준비 서식을 만들어 두고, 그다음부터 이름으로 채워요.
+
+```csharp
+using (var form = HwpTemplate.Open("공고문.hwp"))
+{
+    form.NameCells(new Dictionary<string, object> {      // 표를 찾는 말 → 셀 이름 → [행, 열]
+        ["감리자지정 신청서"] = new Dictionary<string, int[][]> {
+            ["사업주체_상호"] = [[4, 3]],
+            ["감리원_성명"]   = [[20, 2], [21, 2], [22, 2]],   // 같은 이름 여러 칸 → 배열 값
+        } });
+    form.Save("서식-준비.hwp");
+}
+using var tpl = HwpTemplate.Open("서식-준비.hwp");
+tpl.Fill(new { 사업주체_상호 = "㈜디와이종합건설", 감리원_성명 = new[] { "김도윤", "이서준" } });
+tpl.ReplaceText("년    월    일", "2026년 12월 16일", table: "감리자지정 신청서");  // 문장 속 자리
+```
+
+[행, 열]은 `openhwp-gen tables 공고문.hwp`로 확인해요. 전체 예제: [examples/dotnet/FillGovForm](examples/dotnet/FillGovForm).
+
 ### 명령줄
 
 ```sh

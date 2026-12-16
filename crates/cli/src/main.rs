@@ -3,6 +3,7 @@
 //!   openhwp-gen fields <서식.hwp|hwpx>
 //!   openhwp-gen tables <서식.hwp|hwpx>
 //!   openhwp-gen fill <서식> <데이터.json> -o <출력.hwpx|hwp|pdf> [--font-dir <폴더>]...
+//!   openhwp-gen name-cells <서식> <셀지도.json> -o <서식-준비.hwpx|hwp>   빈 칸에 셀 이름 붙이기
 //!   openhwp-gen fonts <서식> [--font-dir <폴더>]...
 
 use openhwp_sdk_core::{OutputFormat, PdfFontReport, PdfOptions, Template};
@@ -13,6 +14,7 @@ const USAGE: &str = "사용법:
   openhwp-gen fields <서식.hwp|hwpx>
   openhwp-gen tables <서식.hwp|hwpx>
   openhwp-gen fill <서식> <데이터.json> -o <출력.hwpx|hwp|pdf> [--font-dir <폴더>]...
+  openhwp-gen name-cells <서식> <셀지도.json> -o <서식-준비.hwpx|hwp>   빈 칸에 셀 이름 붙이기
   openhwp-gen fonts <서식> [--font-dir <폴더>]...   PDF 글꼴 대체 보고서(JSON)";
 
 fn main() -> ExitCode {
@@ -42,6 +44,22 @@ fn run(args: &[String]) -> Result<(), String> {
             let t = open(&args[1])?;
             let json = serde_json::to_string_pretty(&t.tables()).map_err(|e| e.to_string())?;
             println!("{json}");
+            Ok(())
+        }
+        Some("name-cells") if args.len() == 5 && args[3] == "-o" => {
+            let mut t = open(&args[1])?;
+            let map = std::fs::read_to_string(&args[2]).map_err(|e| format!("{}: {e}", args[2]))?;
+            let n = t.name_cells_json(&map).map_err(|e| e.to_string())?;
+            let out = Path::new(&args[4]);
+            let fmt = out
+                .extension()
+                .and_then(|e| e.to_str())
+                .and_then(OutputFormat::from_name)
+                .filter(|f| *f != OutputFormat::Pdf)
+                .ok_or("서식 준비 결과는 .hwpx·.hwp 로만 저장해요")?;
+            let bytes = t.save(fmt).map_err(|e| e.to_string())?;
+            std::fs::write(out, bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+            eprintln!("{} 저장 · 셀 이름 {n}개 붙임", out.display());
             Ok(())
         }
         Some("fonts") if args.len() >= 2 => {

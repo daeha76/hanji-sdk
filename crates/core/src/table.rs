@@ -429,3 +429,40 @@ pub(crate) fn fill_rows(
     }
     Ok(Some(report))
 }
+
+/// 서식 준비: 표를 찾는 방법.
+///
+/// - `"#3"` → [`tables`] 목록의 3번째(0부터) 표
+/// - 그 밖의 글자 → 셀 글자에 그 글자가 든 첫 표 (빈칸은 무시하고 비교)
+pub(crate) fn find_table(all: &[TableInfo], selector: &str) -> Option<usize> {
+    if let Some(n) = selector
+        .strip_prefix('#')
+        .and_then(|s| s.parse::<usize>().ok())
+    {
+        return (n < all.len()).then_some(n);
+    }
+    let squash = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+    let needle = squash(selector);
+    all.iter()
+        .position(|t| t.cells.iter().any(|c| squash(&c.text).contains(&needle)))
+}
+
+/// 서식 준비: (행, 열) 칸에 셀 이름을 붙인다. 이미 있던 이름은 바꾼다.
+/// 행·열은 [`CellInfo::row`]·[`CellInfo::col`](격자 번호, 합친 셀은 왼쪽 위 칸)이다.
+pub(crate) fn name_cell(
+    core: &mut DocumentCore,
+    addr: &TableAddr,
+    row: u16,
+    col: u16,
+    name: &str,
+) -> Result<()> {
+    let t = table_at_mut(core, addr)
+        .ok_or_else(|| Error::Fill(format!("표를 찾지 못했어요: {addr:?}")))?;
+    let cell = t
+        .cells
+        .iter_mut()
+        .find(|c| c.row == row && c.col == col)
+        .ok_or_else(|| Error::Data(format!("\"{name}\": ({row}, {col}) 칸이 표에 없어요")))?;
+    cell.field_name = Some(name.to_string()).filter(|n| !n.is_empty());
+    Ok(())
+}

@@ -180,6 +180,38 @@ pub unsafe extern "C" fn ohs_fill(
     })
 }
 
+/// 서식 준비: 빈 칸에 셀 이름을 붙인다 (`Template::name_cells_json` 참고). 붙인 수를 `out_count`에 준다.
+///
+/// # Safety
+/// `t`는 유효한 핸들, `json`은 NUL로 끝나는 UTF-8. `out_count`는 NULL 허용.
+#[no_mangle]
+pub unsafe extern "C" fn ohs_name_cells(
+    t: *mut OhsTemplate,
+    json: *const c_char,
+    out_count: *mut u32,
+    out_err: *mut *mut c_char,
+) -> i32 {
+    run(out_err, || {
+        if t.is_null() || json.is_null() {
+            set_err(out_err, "핸들/json 인자가 비었어요");
+            return OHS_ERR_ARGUMENT;
+        }
+        let Ok(text) = CStr::from_ptr(json).to_str() else {
+            set_err(out_err, "json이 UTF-8이 아니에요");
+            return OHS_ERR_ARGUMENT;
+        };
+        match (*t).0.name_cells_json(text) {
+            Ok(n) => {
+                if !out_count.is_null() {
+                    *out_count = u32::try_from(n).unwrap_or(u32::MAX);
+                }
+                OHS_OK
+            }
+            Err(e) => fail(out_err, &e),
+        }
+    })
+}
+
 /// 저장한다. `format`: 0 HWPX, 1 HWP, 2 PDF. 바이트는 `ohs_bytes_free`로 돌려준다.
 ///
 /// # Safety
