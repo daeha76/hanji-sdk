@@ -32,11 +32,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/fonts" && cd "$RUNNER_TEMP/fonts"
           apt-get download fonts-noto-cjk
           dpkg -x fonts-noto-cjk_*.deb x
-          echo "OHS_TEST_FONT_DIR=$RUNNER_TEMP/fonts/x/usr/share/fonts/opentype/noto" >> "$GITHUB_ENV"
+          echo "HANJI_TEST_FONT_DIR=$RUNNER_TEMP/fonts/x/usr/share/fonts/opentype/noto" >> "$GITHUB_ENV"
       - name: cargo test
         run: cargo test --locked
       - name: cargo build --release (네이티브 라이브러리)
-        run: cargo build --locked --release -p openhwp-sdk-ffi
+        run: cargo build --locked --release -p hanji-sdk-ffi
       - name: dotnet test
         # GitHub 호스트 러너에는 .NET 8 SDK가 기본으로 깔려 있어요
-        run: dotnet test bindings/dotnet/OpenHwp.Sdk.Tests
+        run: dotnet test bindings/dotnet/Hanji.Sdk.Tests

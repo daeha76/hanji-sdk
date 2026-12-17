@@ -1,28 +1,28 @@
-//! openhwp-sdk C ABI.
+//! hanji-sdk C ABI.
 //!
 //! 규칙
-//! - 모든 함수는 상태 코드(`OHS_OK` = 0)를 돌려주고, 결과는 out 포인터로 준다.
-//! - 실패하면 `out_err`에 UTF-8 오류 문장을 담는다(NULL 허용). `ohs_string_free`로 돌려준다.
+//! - 모든 함수는 상태 코드(`HANJI_OK` = 0)를 돌려주고, 결과는 out 포인터로 준다.
+//! - 실패하면 `out_err`에 UTF-8 오류 문장을 담는다(NULL 허용). `hanji_string_free`로 돌려준다.
 //! - Rust가 할당한 문자열·바이트는 반드시 대응하는 `*_free`로 돌려준다.
-//! - panic은 경계 밖으로 내보내지 않는다(`OHS_ERR_PANIC`).
+//! - panic은 경계 밖으로 내보내지 않는다(`HANJI_ERR_PANIC`).
 //! - 한 핸들을 여러 스레드에서 동시에 쓰면 안 된다.
 
-use openhwp_sdk_core::{Error, OutputFormat, PdfOptions, Template};
+use hanji_sdk_core::{Error, OutputFormat, PdfOptions, Template};
 use std::ffi::{c_char, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr;
 
-pub const OHS_OK: i32 = 0;
-pub const OHS_ERR_ARGUMENT: i32 = 1;
-pub const OHS_ERR_PANIC: i32 = 2;
-// 10 이상은 openhwp_sdk_core::Error::code() 와 같다 (10 열기, 20 데이터, 30 채우기, 40 저장, 50 검증)
+pub const HANJI_OK: i32 = 0;
+pub const HANJI_ERR_ARGUMENT: i32 = 1;
+pub const HANJI_ERR_PANIC: i32 = 2;
+// 10 이상은 hanji_sdk_core::Error::code() 와 같다 (10 열기, 20 데이터, 30 채우기, 40 저장, 50 검증)
 
-pub const OHS_FORMAT_HWPX: i32 = 0;
-pub const OHS_FORMAT_HWP: i32 = 1;
-pub const OHS_FORMAT_PDF: i32 = 2;
+pub const HANJI_FORMAT_HWPX: i32 = 0;
+pub const HANJI_FORMAT_HWP: i32 = 1;
+pub const HANJI_FORMAT_PDF: i32 = 2;
 
 /// 불투명 핸들
-pub struct OhsTemplate(Template);
+pub struct HanjiTemplate(Template);
 
 unsafe fn set_err(out_err: *mut *mut c_char, msg: &str) {
     if !out_err.is_null() {
@@ -43,7 +43,7 @@ unsafe fn run(out_err: *mut *mut c_char, f: impl FnOnce() -> i32) -> i32 {
         Ok(code) => code,
         Err(_) => {
             set_err(out_err, "엔진 내부 오류(panic)");
-            OHS_ERR_PANIC
+            HANJI_ERR_PANIC
         }
     }
 }
@@ -54,7 +54,7 @@ fn to_c(s: String) -> *mut c_char {
 
 /// SDK 버전. 정적 문자열이라 해제하지 않는다.
 #[no_mangle]
-pub extern "C" fn ohs_version() -> *const c_char {
+pub extern "C" fn hanji_version() -> *const c_char {
     concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast()
 }
 
@@ -63,22 +63,22 @@ pub extern "C" fn ohs_version() -> *const c_char {
 /// # Safety
 /// `data`는 `len` 바이트를 읽을 수 있어야 하고, `out`은 쓸 수 있어야 한다.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_open(
+pub unsafe extern "C" fn hanji_open(
     data: *const u8,
     len: usize,
-    out: *mut *mut OhsTemplate,
+    out: *mut *mut HanjiTemplate,
     out_err: *mut *mut c_char,
 ) -> i32 {
     run(out_err, || {
         if data.is_null() || len == 0 || out.is_null() {
             set_err(out_err, "data/out 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         *out = ptr::null_mut();
         match Template::open(std::slice::from_raw_parts(data, len)) {
             Ok(t) => {
-                *out = Box::into_raw(Box::new(OhsTemplate(t)));
-                OHS_OK
+                *out = Box::into_raw(Box::new(HanjiTemplate(t)));
+                HANJI_OK
             }
             Err(e) => fail(out_err, &e),
         }
@@ -86,9 +86,9 @@ pub unsafe extern "C" fn ohs_open(
 }
 
 /// # Safety
-/// `t`는 `ohs_open`이 준 핸들이거나 NULL. 두 번 닫으면 안 된다.
+/// `t`는 `hanji_open`이 준 핸들이거나 NULL. 두 번 닫으면 안 된다.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_close(t: *mut OhsTemplate) {
+pub unsafe extern "C" fn hanji_close(t: *mut HanjiTemplate) {
     if !t.is_null() {
         let _ = catch_unwind(AssertUnwindSafe(|| drop(Box::from_raw(t))));
     }
@@ -99,7 +99,7 @@ pub unsafe extern "C" fn ohs_close(t: *mut OhsTemplate) {
 /// # Safety
 /// `t`는 유효한 핸들이거나 NULL.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_page_count(t: *const OhsTemplate) -> u32 {
+pub unsafe extern "C" fn hanji_page_count(t: *const HanjiTemplate) -> u32 {
     if t.is_null() {
         return 0;
     }
@@ -111,19 +111,19 @@ pub unsafe extern "C" fn ohs_page_count(t: *const OhsTemplate) -> u32 {
 /// # Safety
 /// `t`는 유효한 핸들, `out_json`은 쓸 수 있는 포인터.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_fields(
-    t: *const OhsTemplate,
+pub unsafe extern "C" fn hanji_fields(
+    t: *const HanjiTemplate,
     out_json: *mut *mut c_char,
     out_err: *mut *mut c_char,
 ) -> i32 {
     run(out_err, || {
         if t.is_null() || out_json.is_null() {
             set_err(out_err, "핸들/out 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         let json = serde_json_string(&(*t).0.fields());
         *out_json = to_c(json);
-        OHS_OK
+        HANJI_OK
     })
 }
 
@@ -132,18 +132,18 @@ pub unsafe extern "C" fn ohs_fields(
 /// # Safety
 /// `t`는 유효한 핸들, `out_json`은 쓸 수 있는 포인터.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_tables(
-    t: *const OhsTemplate,
+pub unsafe extern "C" fn hanji_tables(
+    t: *const HanjiTemplate,
     out_json: *mut *mut c_char,
     out_err: *mut *mut c_char,
 ) -> i32 {
     run(out_err, || {
         if t.is_null() || out_json.is_null() {
             set_err(out_err, "핸들/out 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         *out_json = to_c(serde_json_string(&(*t).0.tables()));
-        OHS_OK
+        HANJI_OK
     })
 }
 
@@ -153,8 +153,8 @@ pub unsafe extern "C" fn ohs_tables(
 /// # Safety
 /// `t`는 유효한 핸들, `json`은 NUL로 끝나는 UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_fill(
-    t: *mut OhsTemplate,
+pub unsafe extern "C" fn hanji_fill(
+    t: *mut HanjiTemplate,
     json: *const c_char,
     out_report: *mut *mut c_char,
     out_err: *mut *mut c_char,
@@ -162,18 +162,18 @@ pub unsafe extern "C" fn ohs_fill(
     run(out_err, || {
         if t.is_null() || json.is_null() {
             set_err(out_err, "핸들/json 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         let Ok(text) = CStr::from_ptr(json).to_str() else {
             set_err(out_err, "json이 UTF-8이 아니에요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         };
         match (*t).0.fill_json(text) {
             Ok(report) => {
                 if !out_report.is_null() {
                     *out_report = to_c(serde_json_string(&report));
                 }
-                OHS_OK
+                HANJI_OK
             }
             Err(e) => fail(out_err, &e),
         }
@@ -185,8 +185,8 @@ pub unsafe extern "C" fn ohs_fill(
 /// # Safety
 /// `t`는 유효한 핸들, `json`은 NUL로 끝나는 UTF-8. `out_count`는 NULL 허용.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_name_cells(
-    t: *mut OhsTemplate,
+pub unsafe extern "C" fn hanji_name_cells(
+    t: *mut HanjiTemplate,
     json: *const c_char,
     out_count: *mut u32,
     out_err: *mut *mut c_char,
@@ -194,31 +194,31 @@ pub unsafe extern "C" fn ohs_name_cells(
     run(out_err, || {
         if t.is_null() || json.is_null() {
             set_err(out_err, "핸들/json 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         let Ok(text) = CStr::from_ptr(json).to_str() else {
             set_err(out_err, "json이 UTF-8이 아니에요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         };
         match (*t).0.name_cells_json(text) {
             Ok(n) => {
                 if !out_count.is_null() {
                     *out_count = u32::try_from(n).unwrap_or(u32::MAX);
                 }
-                OHS_OK
+                HANJI_OK
             }
             Err(e) => fail(out_err, &e),
         }
     })
 }
 
-/// 저장한다. `format`: 0 HWPX, 1 HWP, 2 PDF. 바이트는 `ohs_bytes_free`로 돌려준다.
+/// 저장한다. `format`: 0 HWPX, 1 HWP, 2 PDF. 바이트는 `hanji_bytes_free`로 돌려준다.
 ///
 /// # Safety
 /// `t`는 유효한 핸들, `out`·`out_len`은 쓸 수 있는 포인터.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_save(
-    t: *const OhsTemplate,
+pub unsafe extern "C" fn hanji_save(
+    t: *const HanjiTemplate,
     format: i32,
     out: *mut *mut u8,
     out_len: *mut usize,
@@ -227,17 +227,17 @@ pub unsafe extern "C" fn ohs_save(
     run(out_err, || {
         if t.is_null() || out.is_null() || out_len.is_null() {
             set_err(out_err, "핸들/out 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         *out = ptr::null_mut();
         *out_len = 0;
         let fmt = match format {
-            OHS_FORMAT_HWPX => OutputFormat::Hwpx,
-            OHS_FORMAT_HWP => OutputFormat::Hwp,
-            OHS_FORMAT_PDF => OutputFormat::Pdf,
+            HANJI_FORMAT_HWPX => OutputFormat::Hwpx,
+            HANJI_FORMAT_HWP => OutputFormat::Hwp,
+            HANJI_FORMAT_PDF => OutputFormat::Pdf,
             _ => {
                 set_err(out_err, "format은 0(HWPX)·1(HWP)·2(PDF) 중 하나예요");
-                return OHS_ERR_ARGUMENT;
+                return HANJI_ERR_ARGUMENT;
             }
         };
         match (*t).0.save(fmt) {
@@ -245,7 +245,7 @@ pub unsafe extern "C" fn ohs_save(
                 let boxed = bytes.into_boxed_slice();
                 *out_len = boxed.len();
                 *out = Box::into_raw(boxed).cast();
-                OHS_OK
+                HANJI_OK
             }
             Err(e) => fail(out_err, &e),
         }
@@ -258,8 +258,8 @@ pub unsafe extern "C" fn ohs_save(
 /// # Safety
 /// `t`는 유효한 핸들, `options_json`은 NUL로 끝나는 UTF-8 또는 NULL, `out`·`out_len`은 쓸 수 있는 포인터.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_save_pdf(
-    t: *const OhsTemplate,
+pub unsafe extern "C" fn hanji_save_pdf(
+    t: *const HanjiTemplate,
     options_json: *const c_char,
     out: *mut *mut u8,
     out_len: *mut usize,
@@ -268,7 +268,7 @@ pub unsafe extern "C" fn ohs_save_pdf(
     run(out_err, || {
         if t.is_null() || out.is_null() || out_len.is_null() {
             set_err(out_err, "핸들/out 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         *out = ptr::null_mut();
         *out_len = 0;
@@ -281,7 +281,7 @@ pub unsafe extern "C" fn ohs_save_pdf(
                 let boxed = bytes.into_boxed_slice();
                 *out_len = boxed.len();
                 *out = Box::into_raw(boxed).cast();
-                OHS_OK
+                HANJI_OK
             }
             Err(e) => fail(out_err, &e),
         }
@@ -293,10 +293,10 @@ pub unsafe extern "C" fn ohs_save_pdf(
 /// "missing_fonts":[...],"missing_glyphs":0,"missing_chars":""}`
 ///
 /// # Safety
-/// `ohs_save_pdf`와 같다. `out_report`는 쓸 수 있는 포인터 또는 NULL.
+/// `hanji_save_pdf`와 같다. `out_report`는 쓸 수 있는 포인터 또는 NULL.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_save_pdf_report(
-    t: *const OhsTemplate,
+pub unsafe extern "C" fn hanji_save_pdf_report(
+    t: *const HanjiTemplate,
     options_json: *const c_char,
     out: *mut *mut u8,
     out_len: *mut usize,
@@ -306,7 +306,7 @@ pub unsafe extern "C" fn ohs_save_pdf_report(
     run(out_err, || {
         if t.is_null() || out.is_null() || out_len.is_null() {
             set_err(out_err, "핸들/out 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         *out = ptr::null_mut();
         *out_len = 0;
@@ -325,7 +325,7 @@ pub unsafe extern "C" fn ohs_save_pdf_report(
                 let boxed = bytes.into_boxed_slice();
                 *out_len = boxed.len();
                 *out = Box::into_raw(boxed).cast();
-                OHS_OK
+                HANJI_OK
             }
             Err(e) => fail(out_err, &e),
         }
@@ -337,8 +337,8 @@ pub unsafe extern "C" fn ohs_save_pdf_report(
 /// # Safety
 /// `t`는 유효한 핸들, `options_json`은 NUL로 끝나는 UTF-8 또는 NULL, `out_json`은 쓸 수 있는 포인터.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_pdf_font_report(
-    t: *const OhsTemplate,
+pub unsafe extern "C" fn hanji_pdf_font_report(
+    t: *const HanjiTemplate,
     options_json: *const c_char,
     out_json: *mut *mut c_char,
     out_err: *mut *mut c_char,
@@ -346,7 +346,7 @@ pub unsafe extern "C" fn ohs_pdf_font_report(
     run(out_err, || {
         if t.is_null() || out_json.is_null() {
             set_err(out_err, "핸들/out 인자가 비었어요");
-            return OHS_ERR_ARGUMENT;
+            return HANJI_ERR_ARGUMENT;
         }
         *out_json = ptr::null_mut();
         let options = match pdf_options(options_json) {
@@ -356,7 +356,7 @@ pub unsafe extern "C" fn ohs_pdf_font_report(
         match (*t).0.pdf_font_report(&options) {
             Ok(report) => {
                 *out_json = to_c(serde_json_string(&report));
-                OHS_OK
+                HANJI_OK
             }
             Err(e) => fail(out_err, &e),
         }
@@ -378,16 +378,16 @@ unsafe fn pdf_options(options_json: *const c_char) -> Result<PdfOptions, Error> 
 /// # Safety
 /// `s`는 이 라이브러리가 준 문자열이거나 NULL.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_string_free(s: *mut c_char) {
+pub unsafe extern "C" fn hanji_string_free(s: *mut c_char) {
     if !s.is_null() {
         drop(CString::from_raw(s));
     }
 }
 
 /// # Safety
-/// `p`·`len`은 `ohs_save`가 준 그대로여야 한다.
+/// `p`·`len`은 `hanji_save`가 준 그대로여야 한다.
 #[no_mangle]
-pub unsafe extern "C" fn ohs_bytes_free(p: *mut u8, len: usize) {
+pub unsafe extern "C" fn hanji_bytes_free(p: *mut u8, len: usize) {
     if !p.is_null() {
         drop(Box::from_raw(ptr::slice_from_raw_parts_mut(p, len)));
     }

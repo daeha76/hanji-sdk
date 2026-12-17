@@ -4,14 +4,14 @@
 //
 // ① 서식 준비(한 번만): 빈 칸에 셀 이름을 붙여 "서식-준비.hwp"로 저장
 // ② 매번: 이름으로 값을 채워 HWP·PDF로 저장
-using OpenHwp.Sdk;
+using Hanji.Sdk;
 
 var source = args.ElementAtOrDefault(0) ?? "공고문.hwp";
 var outDir = args.ElementAtOrDefault(1) ?? ".";
 Directory.CreateDirectory(outDir);
 var prepared = Path.Combine(outDir, "서식-준비.hwp");
 
-// ① 서식 준비 ─ 칸 위치는 `openhwp-gen tables 공고문.hwp`로 확인한 [행, 열]
+// ① 서식 준비 ─ 칸 위치는 `hanji-gen tables 공고문.hwp`로 확인한 [행, 열]
 using (var form = HwpTemplate.Open(source))
 {
     var map = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cell-map.json"));

@@ -7,13 +7,13 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../bindings/dotnet/OpenHwp.Sdk/OpenHwp.Sdk.csproj" />
+    <ProjectReference Include="../../../bindings/dotnet/Hanji.Sdk/Hanji.Sdk.csproj" />
   </ItemGroup>
   <!-- 로컬 개발: cargo build (release) 결과를 출력 폴더로 복사 -->
   <ItemGroup>
-    <None Include="../../../target/release/libopenhwp_sdk.so" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/libopenhwp_sdk.so')" />
-    <None Include="../../../target/release/libopenhwp_sdk.dylib" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/libopenhwp_sdk.dylib')" />
-    <None Include="../../../target/release/openhwp_sdk.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/openhwp_sdk.dll')" />
+    <None Include="../../../target/release/libhanji_sdk.so" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/libhanji_sdk.so')" />
+    <None Include="../../../target/release/libhanji_sdk.dylib" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/libhanji_sdk.dylib')" />
+    <None Include="../../../target/release/hanji_sdk.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../target/release/hanji_sdk.dll')" />
     <None Include="cell-map.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

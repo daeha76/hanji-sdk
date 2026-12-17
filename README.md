@@ -1,10 +1,10 @@
-# openhwp-sdk (베타)
+# 한지 SDK (hanji-sdk, 베타)
 
 HWP/HWPX **서식에 데이터를 채워 HWPX·HWP·PDF로 저장**하는 SDK예요.
 ERP·그룹웨어가 HTML 대신 한글 서식(견적서, 거래명세서, 기안문 등)을 그대로 쓰도록 돕는 게 목표예요.
 
 > 베타예요. API와 출력이 바뀔 수 있어요. 문서 엔진은 [rhwp](https://github.com/edwardkim/rhwp)(MIT)를 활용해요.
-> 맥 편집 앱은 [openhwp](https://github.com/daeha76/openhwp)에서 따로 개발해요.
+> 맥 편집 앱은 [한지(Hanji)](https://github.com/daeha76/hanji)에서 따로 개발해요.
 
 ## 이렇게 써요
 
@@ -13,7 +13,7 @@ ERP·그룹웨어가 HTML 대신 한글 서식(견적서, 거래명세서, 기�
 ### .NET
 
 ```csharp
-using OpenHwp.Sdk;
+using Hanji.Sdk;
 
 using var tpl = HwpTemplate.Open("견적서.hwpx");
 var report = tpl.Fill(new { 거래처 = "동일", 합계 = 1_200_000, 품목 = new[] { "A", "B" } });
@@ -38,7 +38,7 @@ tpl.FillTable("품목", items.Select(i => new { 품명 = i.Name, 수량 = i.Qty,
   줄 수가 정해진 인쇄 서식이면 `keepExtraRows: true`(JSON: `{"품목": {"rows": [...], "keep_extra_rows": true}}`)로 비워 두세요.
 - 열 번호가 아니라 이름으로 찾아서, 셀 크기를 조절해 보이지 않는 폭 0 칸이 생긴 서식에서도 맞아요.
 - 합계 행처럼 구간 아래에 있는 행은 그대로 아래로 밀려요.
-- `tpl.Tables`(명령줄: `openhwp-gen tables`)로 표·셀 이름을 확인할 수 있어요.
+- `tpl.Tables`(명령줄: `hanji-gen tables`)로 표·셀 이름을 확인할 수 있어요.
 
 ### 그림 넣기 (도장·서명·로고·사진)
 
@@ -73,7 +73,7 @@ if (!fonts.IsClean)
 // fonts.Fonts[i]: Requested(문서 글꼴) · Found · Used(실제 글꼴과 글자 수) · Pages
 ```
 
-`tpl.PdfFontReport(options)`(명령줄: `openhwp-gen fonts 서식.hwpx --font-dir /opt/fonts`)는 PDF 없이 보고서만 만들어
+`tpl.PdfFontReport(options)`(명령줄: `hanji-gen fonts 서식.hwpx --font-dir /opt/fonts`)는 PDF 없이 보고서만 만들어
 서버 글꼴 점검에 써요. 보고서를 함께 만들면 PDF 저장 시간이 더 들어요.
 
 문서 글꼴 후보(함초롬·맑은 고딕·Noto CJK KR 등)가 서버에 하나도 없으면, 숫자·영문이 이모지 글꼴로 찍히지 않도록
@@ -99,24 +99,24 @@ tpl.Fill(new { 사업주체_상호 = "㈜디와이종합건설", 감리원_성�
 tpl.ReplaceText("년    월    일", "2026년 12월 16일", table: "감리자지정 신청서");  // 문장 속 자리
 ```
 
-[행, 열]은 `openhwp-gen tables 공고문.hwp`로 확인해요. 전체 예제: [examples/dotnet/FillGovForm](examples/dotnet/FillGovForm).
+[행, 열]은 `hanji-gen tables 공고문.hwp`로 확인해요. 전체 예제: [examples/dotnet/FillGovForm](examples/dotnet/FillGovForm).
 
 ### 명령줄
 
 ```sh
-openhwp-gen fields 견적서.hwpx
-openhwp-gen tables 견적서.hwpx
-openhwp-gen fill 견적서.hwpx data.json -o out.pdf --font-dir /opt/fonts   # PDF면 글꼴 대체를 경고
-openhwp-gen fonts 견적서.hwpx --font-dir /opt/fonts                      # 글꼴 대체 보고서(JSON)
+hanji-gen fields 견적서.hwpx
+hanji-gen tables 견적서.hwpx
+hanji-gen fill 견적서.hwpx data.json -o out.pdf --font-dir /opt/fonts   # PDF면 글꼴 대체를 경고
+hanji-gen fonts 견적서.hwpx --font-dir /opt/fonts                      # 글꼴 대체 보고서(JSON)
 ```
 
 ## 구조
 
 ```
 crates/core   Rust. rhwp를 감싼 채우기·저장·검증
-crates/ffi    C ABI (libopenhwp_sdk) → .NET·Java·Python 바인딩이 공유
-crates/cli    openhwp-gen
-bindings/dotnet  OpenHwp.Sdk (NuGet 예정)
+crates/ffi    C ABI (libhanji_sdk) → .NET·Java·Python 바인딩이 공유
+crates/cli    hanji-gen
+bindings/dotnet  Hanji.Sdk (NuGet 예정)
 docs/         설계 문서
 ```
 
@@ -124,8 +124,8 @@ docs/         설계 문서
 
 ```sh
 cargo test                       # Rust 코어
-cargo build --release            # libopenhwp_sdk 만들기
-dotnet test bindings/dotnet/OpenHwp.Sdk.Tests
+cargo build --release            # libhanji_sdk 만들기
+dotnet test bindings/dotnet/Hanji.Sdk.Tests
 ```
 
 NuGet 패키지는 GitHub Actions의 **Release** 워크플로로 만들어요(수동 실행 → `nupkg` 아티팩트).

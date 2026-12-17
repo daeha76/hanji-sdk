@@ -1,5 +1,5 @@
 [package]
-name = "openhwp-sdk-core"
+name = "hanji-sdk-core"
 description = "서식(HWP/HWPX) + 데이터 → HWPX/HWP/PDF 생성 코어 (rhwp 기반)"
 version.workspace = true
 edition.workspace = true

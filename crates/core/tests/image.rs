@@ -1,5 +1,5 @@
 //! 이름 붙은 셀에 그림 넣기. Table.hwpx의 머리 셀 이름 "표1", 데이터 셀 "name".
-use openhwp_sdk_core::{ImageOptions, OutputFormat, Template};
+use hanji_sdk_core::{ImageOptions, OutputFormat, Template};
 
 /// 4×2 픽셀 빨간 PNG
 const PNG_B64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEElEQVR4nGP4z8AARwzIHABvqgf5gNwAKAAAAABJRU5ErkJggg==";
@@ -13,10 +13,10 @@ fn fixture() -> Template {
 }
 
 fn cell<'a>(
-    t: &'a openhwp_sdk_core::TableInfo,
+    t: &'a hanji_sdk_core::TableInfo,
     row: u16,
     col: u16,
-) -> &'a openhwp_sdk_core::CellInfo {
+) -> &'a hanji_sdk_core::CellInfo {
     t.cells
         .iter()
         .find(|c| c.row == row && c.col == col)
