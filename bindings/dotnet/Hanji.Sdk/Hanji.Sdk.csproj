@@ -4,16 +4,16 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
-    <PackageId>OpenHwp.Sdk</PackageId>
+    <PackageId>Hanji.Sdk</PackageId>
     <Version>0.1.0-beta</Version>
     <Description>HWP/HWPX 서식에 데이터를 채워 HWPX·HWP·PDF로 저장하는 SDK (rhwp 기반, 베타)</Description>
     <Authors>daeha76</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/daeha76/openhwp-sdk</RepositoryUrl>
+    <RepositoryUrl>https://github.com/daeha76/hanji-sdk</RepositoryUrl>
     <PackageTags>hwp;hwpx;hangul;document;pdf;erp</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
-  <!-- 네이티브 라이브러리: CI가 runtimes/{rid}/native/ 에 libopenhwp_sdk 를 넣는다 -->
+  <!-- 네이티브 라이브러리: CI가 runtimes/{rid}/native/ 에 libhanji_sdk 를 넣는다 -->
   <ItemGroup>
     <None Include="runtimes/**/*" Pack="true" PackagePath="runtimes" Condition="Exists('runtimes')" />
     <None Include="../../../README.md" Pack="true" PackagePath="/" />

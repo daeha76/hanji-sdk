@@ -1,5 +1,5 @@
 //! 표 반복 행. Table.hwpx: 6행×4열, 1~4행 셀 이름 name/kor/eng/math, 5행 합계.
-use openhwp_sdk_core::{OutputFormat, Template};
+use hanji_sdk_core::{OutputFormat, Template};
 
 fn fixture(name: &str) -> Vec<u8> {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/");
@@ -12,14 +12,14 @@ fn rows(n: usize) -> serde_json::Value {
         .collect()
 }
 
-fn score_table(t: &Template) -> openhwp_sdk_core::TableInfo {
+fn score_table(t: &Template) -> hanji_sdk_core::TableInfo {
     t.tables()
         .into_iter()
         .find(|t| t.cells.iter().any(|c| c.name.as_deref() == Some("kor")))
         .unwrap()
 }
 
-fn row_texts(info: &openhwp_sdk_core::TableInfo, row: u16) -> Vec<String> {
+fn row_texts(info: &hanji_sdk_core::TableInfo, row: u16) -> Vec<String> {
     let mut cells: Vec<_> = info.cells.iter().filter(|c| c.row == row).collect();
     cells.sort_by_key(|c| c.col);
     cells.iter().map(|c| c.text.clone()).collect()

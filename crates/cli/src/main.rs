@@ -1,21 +1,21 @@
-//! openhwp-gen — 서식 채우기 명령줄 도구
+//! hanji-gen — 서식 채우기 명령줄 도구
 //!
-//!   openhwp-gen fields <서식.hwp|hwpx>
-//!   openhwp-gen tables <서식.hwp|hwpx>
-//!   openhwp-gen fill <서식> <데이터.json> -o <출력.hwpx|hwp|pdf> [--font-dir <폴더>]...
-//!   openhwp-gen name-cells <서식> <셀지도.json> -o <서식-준비.hwpx|hwp>   빈 칸에 셀 이름 붙이기
-//!   openhwp-gen fonts <서식> [--font-dir <폴더>]...
+//!   hanji-gen fields <서식.hwp|hwpx>
+//!   hanji-gen tables <서식.hwp|hwpx>
+//!   hanji-gen fill <서식> <데이터.json> -o <출력.hwpx|hwp|pdf> [--font-dir <폴더>]...
+//!   hanji-gen name-cells <서식> <셀지도.json> -o <서식-준비.hwpx|hwp>   빈 칸에 셀 이름 붙이기
+//!   hanji-gen fonts <서식> [--font-dir <폴더>]...
 
-use openhwp_sdk_core::{OutputFormat, PdfFontReport, PdfOptions, Template};
+use hanji_sdk_core::{OutputFormat, PdfFontReport, PdfOptions, Template};
 use std::path::Path;
 use std::process::ExitCode;
 
 const USAGE: &str = "사용법:
-  openhwp-gen fields <서식.hwp|hwpx>
-  openhwp-gen tables <서식.hwp|hwpx>
-  openhwp-gen fill <서식> <데이터.json> -o <출력.hwpx|hwp|pdf> [--font-dir <폴더>]...
-  openhwp-gen name-cells <서식> <셀지도.json> -o <서식-준비.hwpx|hwp>   빈 칸에 셀 이름 붙이기
-  openhwp-gen fonts <서식> [--font-dir <폴더>]...   PDF 글꼴 대체 보고서(JSON)";
+  hanji-gen fields <서식.hwp|hwpx>
+  hanji-gen tables <서식.hwp|hwpx>
+  hanji-gen fill <서식> <데이터.json> -o <출력.hwpx|hwp|pdf> [--font-dir <폴더>]...
+  hanji-gen name-cells <서식> <셀지도.json> -o <서식-준비.hwpx|hwp>   빈 칸에 셀 이름 붙이기
+  hanji-gen fonts <서식> [--font-dir <폴더>]...   PDF 글꼴 대체 보고서(JSON)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -31,7 +31,7 @@ fn main() -> ExitCode {
 fn run(args: &[String]) -> Result<(), String> {
     match args.first().map(String::as_str) {
         Some("--version") => {
-            println!("openhwp-gen {}", openhwp_sdk_core::version());
+            println!("hanji-gen {}", hanji_sdk_core::version());
             Ok(())
         }
         Some("fields") if args.len() == 2 => {

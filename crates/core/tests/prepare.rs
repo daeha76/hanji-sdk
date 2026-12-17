@@ -1,6 +1,6 @@
 //! 서식 준비(셀 이름 붙이기)와 글자 자리 바꾸기
 
-use openhwp_sdk_core::{OutputFormat, Template};
+use hanji_sdk_core::{OutputFormat, Template};
 
 fn fixture(name: &str) -> Vec<u8> {
     std::fs::read(format!(

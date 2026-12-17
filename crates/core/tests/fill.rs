@@ -1,4 +1,4 @@
-use openhwp_sdk_core::{Error, OutputFormat, PdfOptions, Template};
+use hanji_sdk_core::{Error, OutputFormat, PdfOptions, Template};
 
 fn fixture(name: &str) -> Vec<u8> {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/");
@@ -65,11 +65,11 @@ fn 잘못된_데이터() {
 }
 
 /// 글꼴 폴더를 지정하면 그 글꼴이 PDF에 들어간다.
-/// OHS_TEST_FONT_DIR(Noto Sans CJK KR이 든 폴더)가 없으면 건너뛴다.
+/// HANJI_TEST_FONT_DIR(Noto Sans CJK KR이 든 폴더)가 없으면 건너뛴다.
 #[test]
 fn pdf_글꼴_폴더_지정() {
-    let Ok(dir) = std::env::var("OHS_TEST_FONT_DIR") else {
-        eprintln!("OHS_TEST_FONT_DIR 없음 — 건너뜀");
+    let Ok(dir) = std::env::var("HANJI_TEST_FONT_DIR") else {
+        eprintln!("HANJI_TEST_FONT_DIR 없음 — 건너뜀");
         return;
     };
     let mut t = Template::open(&fixture("field-01.hwp")).unwrap();
@@ -97,7 +97,7 @@ fn pdf_옵션_json() {
 fn pdf_글꼴_보고서() {
     let t = Template::open(&fixture("sample1.hwpx")).unwrap();
     let mut opts = PdfOptions::default();
-    if let Ok(dir) = std::env::var("OHS_TEST_FONT_DIR") {
+    if let Ok(dir) = std::env::var("HANJI_TEST_FONT_DIR") {
         opts.font_dirs.push(dir);
     }
     let (pdf, report) = t.save_pdf_with_report(&opts).unwrap();

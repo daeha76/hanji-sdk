@@ -1,4 +1,4 @@
-using OpenHwp.Sdk;
+using Hanji.Sdk;
 using Xunit;
 
 public class TemplateTests

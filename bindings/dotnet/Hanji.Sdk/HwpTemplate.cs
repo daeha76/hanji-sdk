@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace OpenHwp.Sdk;
+namespace Hanji.Sdk;
 
 /// <summary>저장 형식</summary>
 public enum HwpOutputFormat { Hwpx = 0, Hwp = 1, Pdf = 2 }

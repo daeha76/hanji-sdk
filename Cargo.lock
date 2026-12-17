@@ -729,6 +729,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "hanji-sdk-cli"
+version = "0.1.0"
+dependencies = [
+ "hanji-sdk-core",
+ "serde_json",
+]
+
+[[package]]
+name = "hanji-sdk-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "imagesize 0.14.0",
+ "rhwp",
+ "serde",
+ "serde_json",
+ "ttf-parser",
+ "usvg 0.45.1",
+]
+
+[[package]]
+name = "hanji-sdk-ffi"
+version = "0.1.0"
+dependencies = [
+ "hanji-sdk-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1068,36 +1098,6 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "openhwp-sdk-cli"
-version = "0.1.0"
-dependencies = [
- "openhwp-sdk-core",
- "serde_json",
-]
-
-[[package]]
-name = "openhwp-sdk-core"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "imagesize 0.14.0",
- "rhwp",
- "serde",
- "serde_json",
- "ttf-parser",
- "usvg 0.45.1",
-]
-
-[[package]]
-name = "openhwp-sdk-ffi"
-version = "0.1.0"
-dependencies = [
- "openhwp-sdk-core",
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "password-hash"

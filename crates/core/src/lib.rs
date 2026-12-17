@@ -1,4 +1,4 @@
-//! openhwp-sdk-core — 서식(HWP/HWPX) + 데이터 → HWPX/HWP/PDF.
+//! hanji-sdk-core — 서식(HWP/HWPX) + 데이터 → HWPX/HWP/PDF.
 //!
 //! 흐름: [`Template::open`] → [`Template::fill_json`] → [`Template::save`].
 //! 조판·렌더·직렬화는 rhwp가 하고, 이 크레이트는 다음만 책임진다.
