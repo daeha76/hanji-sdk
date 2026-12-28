@@ -105,10 +105,32 @@ public sealed record PdfUsedFace(
     [property: JsonPropertyName("family")] string Family,
     [property: JsonPropertyName("glyphs")] int Glyphs);
 
-/// <summary>SDK 오류. <see cref="Code"/>: 1 인자, 2 내부, 10 열기, 20 데이터, 30 채우기, 40 저장, 50 검증</summary>
+/// <summary>오류 종류. 값은 C ABI 오류 코드와 같아요.</summary>
+public enum HwpErrorKind
+{
+    /// <summary>SDK에 넘긴 인자가 잘못됨</summary>
+    Argument = 1,
+    /// <summary>엔진 내부 오류. 서식 파일과 함께 이슈로 알려 주세요.</summary>
+    Internal = 2,
+    /// <summary>HWP/HWPX가 아니거나 열 수 없는 파일 (사용자가 올린 파일이면 여기로 와요)</summary>
+    Open = 10,
+    /// <summary>채울 데이터의 형식이 잘못됨</summary>
+    Data = 20,
+    /// <summary>값을 서식에 넣지 못함</summary>
+    Fill = 30,
+    /// <summary>저장 실패</summary>
+    Save = 40,
+    /// <summary>저장본을 다시 열어 비교했더니 내용이 다름</summary>
+    Verify = 50,
+}
+
+/// <summary>SDK 오류. <see cref="Kind"/>로 종류를 갈라 처리하세요.</summary>
 public sealed class HwpSdkException(int code, string message) : Exception(message)
 {
+    /// <summary>C ABI 오류 코드</summary>
     public int Code { get; } = code;
+    /// <summary>오류 종류</summary>
+    public HwpErrorKind Kind => (HwpErrorKind)Code;
 }
 
 /// <summary>
@@ -130,18 +152,44 @@ public sealed class HwpTemplate : IDisposable
     public static string NativeVersion =>
         System.Runtime.InteropServices.Marshal.PtrToStringUTF8(Native.Version()) ?? "";
 
+    /// <summary>파일에서 서식을 연다 (.hwp·.hwpx, 확장자가 아니라 내용으로 구분).</summary>
+    /// <exception cref="HwpSdkException">HWP/HWPX가 아니거나 열 수 없음 (<see cref="HwpErrorKind.Open"/>)</exception>
     public static HwpTemplate Open(string path) => Open(File.ReadAllBytes(path));
 
+    /// <summary>스트림의 현재 위치부터 끝까지 읽어 서식을 연다 (업로드 파일, 포함 리소스 등). 스트림은 닫지 않는다.</summary>
+    /// <exception cref="HwpSdkException">HWP/HWPX가 아니거나 열 수 없음 (<see cref="HwpErrorKind.Open"/>)</exception>
+    public static HwpTemplate Open(Stream stream)
+    {
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return Open(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
+    }
+
+    /// <summary>바이트에서 서식을 연다. 같은 서식을 여러 번 채울 때는 바이트를 메모리에 두고 매번 여세요.</summary>
+    /// <exception cref="HwpSdkException">HWP/HWPX가 아니거나 열 수 없음 (<see cref="HwpErrorKind.Open"/>)</exception>
+    /// <exception cref="PlatformNotSupportedException">이 OS·CPU용 네이티브 라이브러리가 없음</exception>
     public static unsafe HwpTemplate Open(ReadOnlySpan<byte> data)
     {
         fixed (byte* p = data)
         {
-            int code = Native.Open(p, (nuint)data.Length, out var handle, out var err);
+            int code;
+            IntPtr handle, err;
+            try
+            {
+                code = Native.Open(p, (nuint)data.Length, out handle, out err);
+            }
+            catch (DllNotFoundException e)
+            {
+                throw new PlatformNotSupportedException(
+                    $"네이티브 라이브러리(hanji_sdk)를 불러오지 못했어요. 현재 환경: {System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier}. " +
+                    "지원: win-x64, linux-x64, linux-arm64(glibc 2.35 이상, Alpine 제외), osx-arm64, osx-x64.", e);
+            }
             Check(code, err);
             return new HwpTemplate(handle);
         }
     }
 
+    /// <summary>지금 내용으로 조판한 쪽수</summary>
     public int PageCount => (int)Native.PageCount(Handle);
 
     /// <summary>누름틀 목록 (문서 순서)</summary>
@@ -176,6 +224,8 @@ public sealed class HwpTemplate : IDisposable
     /// <code>tpl.FillTable("품목", items.Select(i => new { 품명 = i.Name, 수량 = i.Qty }));</code>
     /// </summary>
     /// <param name="label">보고서에 쓰는 이름표</param>
+    /// <param name="rows">행 객체들. 하나가 표 한 행이다.</param>
+    /// <param name="keepExtraRows">데이터보다 서식 행이 많을 때 지우지 않고 비워 둔다 (줄 수가 정해진 인쇄 서식용)</param>
     /// <returns>결과. 셀 이름이 어느 표에도 없으면 null.</returns>
     public RowsReport? FillTable(string label, IEnumerable<object> rows, bool keepExtraRows = false)
     {
@@ -206,7 +256,7 @@ public sealed class HwpTemplate : IDisposable
 
     /// <summary>
     /// 서식 준비: 누름틀·셀 이름이 없는 서식(관공서 별지 서식 등)의 빈 칸에 셀 이름을 붙인다.
-    /// 한 번 붙여 <see cref="Save(string)"/>로 저장해 두면 그다음부터는 <see cref="Fill"/>로 이름만 써서 채운다.
+    /// 한 번 붙여 <see cref="Save(string, PdfOptions?)"/>로 저장해 두면 그다음부터는 <see cref="Fill"/>로 이름만 써서 채운다.
     /// 바깥 키 = 표를 찾는 말(그 글자가 든 첫 표, 또는 "#번호"), 안쪽 = 셀 이름 → [행, 열] 또는 [[행, 열], ...].
     /// 행·열은 <see cref="Tables"/>의 Row·Col 이에요.
     /// <code>
@@ -237,6 +287,7 @@ public sealed class HwpTemplate : IDisposable
         return FillJson(JsonSerializer.Serialize(payload)).Replaced;
     }
 
+    /// <summary><see cref="Fill"/>과 같고, 데이터를 JSON 글자로 받는다. 형식은 명령줄 도구의 data.json과 같다.</summary>
     public FillReport FillJson(string json)
     {
         Check(Native.Fill(Handle, json, out var report, out var err), err);
@@ -249,6 +300,9 @@ public sealed class HwpTemplate : IDisposable
         Check(Native.Save(Handle, (int)format, out var p, out var len, out var err), err);
         return TakeBytes(p, len);
     }
+
+    /// <summary>저장한 바이트를 스트림에 쓴다. 스트림은 닫지 않는다.</summary>
+    public void Save(Stream stream, HwpOutputFormat format) => stream.Write(Save(format));
 
     private static byte[] TakeBytes(IntPtr p, nuint len)
     {
@@ -310,6 +364,7 @@ public sealed class HwpTemplate : IDisposable
         File.WriteAllBytes(path, Save(format));
     }
 
+    /// <summary>네이티브 메모리를 돌려준다. <c>using</c>으로 쓰면 저절로 불린다.</summary>
     public void Dispose()
     {
         if (_handle != IntPtr.Zero)

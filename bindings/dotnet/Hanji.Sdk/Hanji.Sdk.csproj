@@ -12,11 +12,15 @@
     <RepositoryUrl>https://github.com/daeha76/hanji-sdk</RepositoryUrl>
     <PackageTags>hwp;hwpx;hangul;document;pdf;erp</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/daeha76/hanji-sdk</PackageProjectUrl>
+    <!-- 설치한 개발자의 편집기에 메서드 설명이 뜨게 한다 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
   <!-- 네이티브 라이브러리: CI가 runtimes/{rid}/native/ 에 libhanji_sdk 를 넣는다 -->
   <ItemGroup>
     <None Include="runtimes/**/*" Pack="true" PackagePath="runtimes" Condition="Exists('runtimes')" />
-    <None Include="../../../README.md" Pack="true" PackagePath="/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="../../../NOTICE.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

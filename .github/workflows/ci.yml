@@ -40,3 +40,9 @@ jobs:
       - name: dotnet test
         # GitHub 호스트 러너에는 .NET 8 SDK가 기본으로 깔려 있어요
         run: dotnet test bindings/dotnet/Hanji.Sdk.Tests
+      - name: 예제 실행 (README의 "5분 만에 돌려보기")
+        shell: bash
+        run: |
+          dotnet run --project examples/dotnet/Quickstart
+          dotnet build examples/dotnet/WebApi
+          dotnet build examples/dotnet/FillGovForm
