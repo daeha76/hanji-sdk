@@ -1,6 +1,6 @@
 # NuGet 패키지 만들기: 운영체제별 네이티브 라이브러리 → Hanji.Sdk.nupkg → 각 OS에서 설치 점검.
 # - 수동 실행(workflow_dispatch): 패키지를 아티팩트로만 올린다.
-# - v* 태그 push: 위 + NUGET_API_KEY 비밀값이 있으면 nuget.org에 올린다.
+# - v* 태그 push: 위 + GitHub Releases에 .nupkg와 명령줄 도구를 올리고, NUGET_API_KEY 비밀값이 있으면 nuget.org에도 올린다.
 # - 패키징 파일을 고친 PR: 업로드 없이 끝까지 점검한다.
 name: Release
 
@@ -42,7 +42,7 @@ jobs:
         shell: bash
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
-        run: cargo build --locked --release -p hanji-sdk-ffi --target ${{ matrix.target }}
+        run: cargo build --locked --release -p hanji-sdk-ffi -p hanji-sdk-cli --target ${{ matrix.target }}
       - name: runtimes/${{ matrix.rid }}/native
         shell: bash
         run: |
@@ -52,6 +52,28 @@ jobs:
         with:
           name: native-${{ matrix.rid }}
           path: out/runtimes
+      - name: 명령줄 도구 묶기 (hanji-gen-${{ matrix.rid }})
+        shell: bash
+        run: |
+          name="hanji-gen-${{ matrix.rid }}"
+          mkdir -p "cli/$name" && cp LICENSE NOTICE.md "cli/$name/"
+          cd cli
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp "../target/${{ matrix.target }}/release/hanji-gen.exe" "$name/"
+            "$name/hanji-gen.exe" --version
+            7z a "$name.zip" "$name"
+          else
+            cp "../target/${{ matrix.target }}/release/hanji-gen" "$name/"
+            # 맥 러너는 arm64라 osx-x64는 실행해 보지 않는다
+            [[ "${{ matrix.rid }}" == osx-x64 ]] || "$name/hanji-gen" --version
+            tar czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.rid }}
+          path: |
+            cli/*.zip
+            cli/*.tar.gz
 
   pack:
     needs: native
@@ -111,6 +133,27 @@ jobs:
           HANJI_FEED: ${{ github.workspace }}/feed
           HANJI_VERSION: ${{ needs.pack.outputs.version }}
         run: dotnet run --project bindings/dotnet/PackageSmoke -- tests/fixtures/Table.hwpx "$RUNNER_TEMP/smoke"
+
+  github-release:
+    needs: [pack, smoke]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{nupkg,cli-*}"
+          merge-multiple: true
+          path: dist
+      - name: GitHub Releases에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pre=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then pre=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes "${pre[@]}"
 
   publish:
     needs: [pack, smoke]

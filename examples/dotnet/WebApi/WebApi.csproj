@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <!-- 내 프로젝트에서는 아래 ProjectReference와 Import 대신 NuGet 패키지를 참조하세요 -->
+  <ItemGroup>
+    <ProjectReference Include="../../../bindings/dotnet/Hanji.Sdk/Hanji.Sdk.csproj" />
+    <None Include="../../templates/견적서.hwpx" Link="견적서.hwpx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="../../../bindings/dotnet/NativeLibrary.targets" />
+</Project>

@@ -121,4 +121,35 @@ public class TemplateTests
         Assert.Equal("KOR", cells.Single(c => c.Row == 0 && c.Col == 1).Text);
         Assert.Equal("홍길동", cells.Single(c => c.Row == 1 && c.Col == 0).Text);
     }
+
+    [Fact]
+    public void 스트림으로_열고_저장한다()
+    {
+        using var input = File.OpenRead(Fixture("field-01.hwp"));
+        using var t = HwpTemplate.Open(input);
+        using var output = new MemoryStream();
+        t.Save(output, HwpOutputFormat.Hwpx);
+        output.Position = 0;
+        using var again = HwpTemplate.Open(output);
+        Assert.Equal(t.Fields.Count, again.Fields.Count);
+    }
+
+    [Fact]
+    public void 오류_종류를_구분한다()
+    {
+        Assert.Equal(HwpErrorKind.Open, Assert.Throws<HwpSdkException>(() => HwpTemplate.Open("글자"u8)).Kind);
+        using var t = HwpTemplate.Open(Fixture("field-01.hwp"));
+        Assert.Equal(HwpErrorKind.Data, Assert.Throws<HwpSdkException>(() => t.FillJson("[1]")).Kind);
+    }
+
+    [Fact]
+    public void 예제_견적서를_남김없이_채운다()
+    {
+        using var t = HwpTemplate.Open(Fixture("견적서.hwpx"));
+        var r = t.FillJson(File.ReadAllText(Fixture("견적서.json")));
+        Assert.Empty(r.UnknownKeys);
+        Assert.Empty(r.UnfilledFields);
+        Assert.Equal(3, r.Tables!["품목"].Rows);
+        Assert.NotEmpty(t.Save(HwpOutputFormat.Hwp));
+    }
 }
