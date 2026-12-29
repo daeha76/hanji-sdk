@@ -33,7 +33,7 @@ tpl.FillTable("품목", items.Select(i => new { 품명 = i.Name, 수량 = i.Qty,
   줄 수가 정해진 인쇄 서식이면 `keepExtraRows: true`(JSON: `{"품목": {"rows": [...], "keep_extra_rows": true}}`)로 비워 두세요.
 - 열 번호가 아니라 이름으로 찾아서, 셀 크기를 조절해 보이지 않는 폭 0 칸이 생긴 서식에서도 맞아요.
 - 합계 행처럼 구간 아래에 있는 행은 그대로 아래로 밀려요.
-- `tpl.Tables`(명령줄: `hanji-gen tables`)로 표·셀 이름을 확인할 수 있어요.
+- `tpl.Tables`(명령줄: `hantarae-gen tables`)로 표·셀 이름을 확인할 수 있어요.
 
 ## 그림 넣기 (도장·서명·로고·사진)
 
@@ -66,4 +66,4 @@ tpl.Fill(new { 사업주체_상호 = "㈜디와이종합건설", 감리원_성�
 tpl.ReplaceText("년    월    일", "2026년 12월 16일", table: "감리자지정 신청서");  // 문장 속 자리
 ```
 
-[행, 열]은 `hanji-gen tables 공고문.hwp`로 확인해요. 전체 예제: [examples/dotnet/FillGovForm](../examples/dotnet/FillGovForm).
+[행, 열]은 `hantarae-gen tables 공고문.hwp`로 확인해요. 전체 예제: [examples/dotnet/FillGovForm](../examples/dotnet/FillGovForm).

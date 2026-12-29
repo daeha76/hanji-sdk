@@ -54,7 +54,7 @@ if (!fonts.IsClean)
 // fonts.Fonts[i]: Requested(문서 글꼴) · Found · Used(실제 글꼴과 글자 수) · Pages
 ```
 
-`tpl.PdfFontReport(options)`(명령줄: `hanji-gen fonts 서식.hwpx --font-dir /opt/fonts`)는 PDF 없이 보고서만 만들어
+`tpl.PdfFontReport(options)`(명령줄: `hantarae-gen fonts 서식.hwpx --font-dir /opt/fonts`)는 PDF 없이 보고서만 만들어
 서버 글꼴 점검에 써요. 보고서를 함께 만들면 PDF 저장 시간이 더 들어요.
 
 문서 글꼴 후보(함초롬·맑은 고딕·Noto CJK KR 등)가 서버에 하나도 없으면, 숫자·영문이 이모지 글꼴로 찍히지 않도록

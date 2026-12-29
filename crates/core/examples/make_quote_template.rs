@@ -1,10 +1,10 @@
 //! 예제 서식 `examples/templates/견적서.hwpx`를 만든다. 서식 모양을 바꿀 때만 실행한다.
 //!
-//!   cargo run -p hanji-sdk-core --example make_quote_template -- examples/templates/견적서.hwpx
+//!   cargo run -p hantarae-sdk-core --example make_quote_template -- examples/templates/견적서.hwpx
 //!
 //! 실제 서식은 한글에서 그리면 된다. 여기서는 저작권 걱정 없는 예제가 필요해 코드로 그린다.
 
-use hanji_sdk_core::{OutputFormat, Template};
+use hantarae_sdk_core::{OutputFormat, Template};
 use rhwp::DocumentCore;
 
 const WIDTHS_INFO: [u32; 4] = [6000, 15260, 6000, 15260];

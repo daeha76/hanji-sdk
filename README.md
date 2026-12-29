@@ -1,13 +1,13 @@
-# 한지 SDK (hanji-sdk, 베타)
+# 한타래 SDK (hantarae-sdk, 베타)
 
 HWP/HWPX **서식에 데이터를 채워 HWPX·HWP·PDF로 저장**하는 SDK예요.
 ERP·그룹웨어가 HTML 대신 한글 서식(견적서, 거래명세서, 기안문 등)을 그대로 쓰도록 돕는 게 목표예요.
 
 > 베타예요. API와 출력이 바뀔 수 있어요. 문서 엔진은 [rhwp](https://github.com/edwardkim/rhwp)(MIT)를 활용해요.
-> 맥 편집 앱은 [한지(Hanji)](https://github.com/daeha76/hanji)에서 따로 개발해요.
+> 맥 편집 앱은 [한타래(Hantarae)](https://github.com/daeha76/hanji)에서 따로 개발해요.
 
 ```csharp
-using Hanji.Sdk;
+using Hantarae.Hwp;
 
 using var tpl = HwpTemplate.Open("견적서.hwpx");
 var report = tpl.Fill(new
@@ -24,17 +24,17 @@ tpl.Save("견적서-동일상사.hwpx");      // .hwpx · .hwp · .pdf
 
 ## 5분 만에 돌려보기
 
-> 아직 nuget.org에 올리지 않았어요. **nuget.org에 있는 `Hanji.Sdk` 0.0.1은 이름만 같은 다른 회사 패키지이니 설치하지 마세요.**
+> 아직 nuget.org에 올리지 않았어요.
 > 지금은 저장소를 받아 빌드해요. [Rust](https://rustup.rs)와 [.NET 8 SDK](https://dotnet.microsoft.com/download)가 필요해요.
 
 ```sh
-git clone https://github.com/daeha76/hanji-sdk && cd hanji-sdk
-cargo build -p hanji-sdk-ffi                        # 처음 한 번, 몇 분 걸려요
+git clone https://github.com/daeha76/hanji-sdk hantarae-sdk && cd hantarae-sdk
+cargo build -p hantarae-sdk-ffi                     # 처음 한 번, 몇 분 걸려요
 dotnet run --project examples/dotnet/Quickstart     # 견적서-동일상사.hwpx, .pdf가 생겨요
 ```
 
 내 프로젝트에 붙일 때는 [Quickstart.csproj](examples/dotnet/Quickstart/Quickstart.csproj)처럼
-`ProjectReference`와 `NativeLibrary.targets`를 넣으세요. 배포할 때는 `cargo build --release -p hanji-sdk-ffi`로 만든 것을 쓰세요.
+`ProjectReference`와 `NativeLibrary.targets`를 넣으세요. 배포할 때는 `cargo build --release -p hantarae-sdk-ffi`로 만든 것을 쓰세요.
 
 ## 예제
 
@@ -58,8 +58,8 @@ dotnet run --project examples/dotnet/Quickstart     # 견적서-동일상사.hwp
 
 ```
 crates/core      Rust. rhwp를 감싼 채우기·저장·검증
-crates/ffi       C ABI (libhanji_sdk). 모든 언어 바인딩이 공유
-crates/cli       hanji-gen
+crates/ffi       C ABI (libhantarae_sdk). 모든 언어 바인딩이 공유
+crates/cli       hantarae-gen
 bindings/dotnet  .NET 패키지
 examples/        바로 실행되는 예제와 서식
 ```
@@ -68,12 +68,12 @@ examples/        바로 실행되는 예제와 서식
 
 ```sh
 cargo test                                      # Rust 코어
-cargo build -p hanji-sdk-ffi                    # .NET 테스트가 쓰는 네이티브 라이브러리
-dotnet test bindings/dotnet/Hanji.Sdk.Tests
+cargo build -p hantarae-sdk-ffi                 # .NET 테스트가 쓰는 네이티브 라이브러리
+dotnet test bindings/dotnet/Hantarae.Hwp.Tests
 ```
 
 패키지는 GitHub Actions의 **Release** 워크플로로 만들어요. 수동 실행하면 아티팩트로만 남고,
-`v0.1.0-beta.1` 같은 태그를 push하면 GitHub Releases에 .nupkg와 `hanji-gen`을 올려요.
+`v0.1.0-beta.1` 같은 태그를 push하면 GitHub Releases에 .nupkg와 `hantarae-gen`을 올려요.
 `NUGET_API_KEY` 비밀값이 있으면 nuget.org에도 올려요.
 
 ## 로드맵

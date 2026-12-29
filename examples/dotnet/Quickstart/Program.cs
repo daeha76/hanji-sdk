@@ -1,7 +1,7 @@
 // 견적서 서식을 채워 HWPX와 PDF로 저장하는 가장 짧은 예제.
 //
 //   dotnet run --project examples/dotnet/Quickstart
-using Hanji.Sdk;
+using Hantarae.Hwp;
 
 var 품목 = new[]
 {

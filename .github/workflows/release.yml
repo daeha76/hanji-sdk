@@ -1,4 +1,4 @@
-# NuGet 패키지 만들기: 운영체제별 네이티브 라이브러리 → Hanji.Sdk.nupkg → 각 OS에서 설치 점검.
+# NuGet 패키지 만들기: 운영체제별 네이티브 라이브러리 → Hantarae.Hwp.nupkg → 각 OS에서 설치 점검.
 # - 수동 실행(workflow_dispatch): 패키지를 아티팩트로만 올린다.
 # - v* 태그 push: 위 + GitHub Releases에 .nupkg와 명령줄 도구를 올리고, NUGET_API_KEY 비밀값이 있으면 nuget.org에도 올린다.
 # - 패키징 파일을 고친 PR: 업로드 없이 끝까지 점검한다.
@@ -9,7 +9,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
-      - bindings/dotnet/Hanji.Sdk/Hanji.Sdk.csproj
+      - bindings/dotnet/Hantarae.Hwp/Hantarae.Hwp.csproj
       - bindings/dotnet/PackageSmoke/**
   push:
     tags: ["v*"]
@@ -24,11 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { rid: win-x64, os: windows-latest, target: x86_64-pc-windows-msvc, file: hanji_sdk.dll }
-          - { rid: linux-x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, file: libhanji_sdk.so }
-          - { rid: linux-arm64, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, file: libhanji_sdk.so }
-          - { rid: osx-arm64, os: macos-latest, target: aarch64-apple-darwin, file: libhanji_sdk.dylib }
-          - { rid: osx-x64, os: macos-latest, target: x86_64-apple-darwin, file: libhanji_sdk.dylib }
+          - { rid: win-x64, os: windows-latest, target: x86_64-pc-windows-msvc, file: hantarae_sdk.dll }
+          - { rid: linux-x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, file: libhantarae_sdk.so }
+          - { rid: linux-arm64, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, file: libhantarae_sdk.so }
+          - { rid: osx-arm64, os: macos-latest, target: aarch64-apple-darwin, file: libhantarae_sdk.dylib }
+          - { rid: osx-x64, os: macos-latest, target: x86_64-apple-darwin, file: libhantarae_sdk.dylib }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,7 +42,7 @@ jobs:
         shell: bash
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
-        run: cargo build --locked --release -p hanji-sdk-ffi -p hanji-sdk-cli --target ${{ matrix.target }}
+        run: cargo build --locked --release -p hantarae-sdk-ffi -p hantarae-sdk-cli --target ${{ matrix.target }}
       - name: runtimes/${{ matrix.rid }}/native
         shell: bash
         run: |
@@ -52,20 +52,20 @@ jobs:
         with:
           name: native-${{ matrix.rid }}
           path: out/runtimes
-      - name: 명령줄 도구 묶기 (hanji-gen-${{ matrix.rid }})
+      - name: 명령줄 도구 묶기 (hantarae-gen-${{ matrix.rid }})
         shell: bash
         run: |
-          name="hanji-gen-${{ matrix.rid }}"
-          mkdir -p "cli/$name" && cp LICENSE NOTICE.md "cli/$name/"
+          name="hantarae-gen-${{ matrix.rid }}"
+          mkdir -p "cli/$name" && cp -R LICENSE NOTICE.md licenses "cli/$name/"
           cd cli
           if [[ "$RUNNER_OS" == Windows ]]; then
-            cp "../target/${{ matrix.target }}/release/hanji-gen.exe" "$name/"
-            "$name/hanji-gen.exe" --version
+            cp "../target/${{ matrix.target }}/release/hantarae-gen.exe" "$name/"
+            "$name/hantarae-gen.exe" --version
             7z a "$name.zip" "$name"
           else
-            cp "../target/${{ matrix.target }}/release/hanji-gen" "$name/"
+            cp "../target/${{ matrix.target }}/release/hantarae-gen" "$name/"
             # 맥 러너는 arm64라 osx-x64는 실행해 보지 않는다
-            [[ "${{ matrix.rid }}" == osx-x64 ]] || "$name/hanji-gen" --version
+            [[ "${{ matrix.rid }}" == osx-x64 ]] || "$name/hantarae-gen" --version
             tar czf "$name.tar.gz" "$name"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -88,7 +88,7 @@ jobs:
         with:
           pattern: native-*
           merge-multiple: true
-          path: bindings/dotnet/Hanji.Sdk/runtimes
+          path: bindings/dotnet/Hantarae.Hwp/runtimes
       - name: 버전 (태그 v1.2.3-beta → 1.2.3-beta, 수동 실행은 csproj 버전-ci.실행번호)
         id: ver
         shell: bash
@@ -96,13 +96,13 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             v="${GITHUB_REF#refs/tags/v}"
           else
-            base=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' bindings/dotnet/Hanji.Sdk/Hanji.Sdk.csproj)
+            base=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' bindings/dotnet/Hantarae.Hwp/Hantarae.Hwp.csproj)
             v="${base}.ci.${GITHUB_RUN_NUMBER}"
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - run: find bindings/dotnet/Hanji.Sdk/runtimes -type f
+      - run: find bindings/dotnet/Hantarae.Hwp/runtimes -type f
       - name: dotnet pack
-        run: dotnet pack bindings/dotnet/Hanji.Sdk -c Release -p:Version=${{ steps.ver.outputs.version }} -o nupkg
+        run: dotnet pack bindings/dotnet/Hantarae.Hwp -c Release -p:Version=${{ steps.ver.outputs.version }} -o nupkg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nupkg
@@ -130,8 +130,8 @@ jobs:
       - name: 패키지 설치해 실행
         shell: bash
         env:
-          HANJI_FEED: ${{ github.workspace }}/feed
-          HANJI_VERSION: ${{ needs.pack.outputs.version }}
+          HANTARAE_FEED: ${{ github.workspace }}/feed
+          HANTARAE_VERSION: ${{ needs.pack.outputs.version }}
         run: dotnet run --project bindings/dotnet/PackageSmoke -- tests/fixtures/Table.hwpx "$RUNNER_TEMP/smoke"
 
   github-release:

@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
-    <PackageId>Hanji.Sdk</PackageId>
+    <PackageId>Hantarae.Hwp</PackageId>
     <Version>0.1.0-beta</Version>
     <Description>HWP/HWPX 서식에 데이터를 채워 HWPX·HWP·PDF로 저장하는 SDK (rhwp 기반, 베타)</Description>
     <Authors>daeha76</Authors>
@@ -17,10 +17,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
-  <!-- 네이티브 라이브러리: CI가 runtimes/{rid}/native/ 에 libhanji_sdk 를 넣는다 -->
+  <!-- 네이티브 라이브러리: CI가 runtimes/{rid}/native/ 에 libhantarae_sdk 를 넣는다 -->
   <ItemGroup>
     <None Include="runtimes/**/*" Pack="true" PackagePath="runtimes" Condition="Exists('runtimes')" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="../../../NOTICE.md" Pack="true" PackagePath="/" />
+    <None Include="../../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../../../licenses/**/*" Pack="true" PackagePath="licenses" />
   </ItemGroup>
 </Project>

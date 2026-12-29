@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Hanji.Sdk;
+namespace Hantarae.Hwp;
 
 /// <summary>저장 형식</summary>
 public enum HwpOutputFormat { Hwpx = 0, Hwp = 1, Pdf = 2 }
@@ -181,7 +181,7 @@ public sealed class HwpTemplate : IDisposable
             catch (DllNotFoundException e)
             {
                 throw new PlatformNotSupportedException(
-                    $"네이티브 라이브러리(hanji_sdk)를 불러오지 못했어요. 현재 환경: {System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier}. " +
+                    $"네이티브 라이브러리(hantarae_sdk)를 불러오지 못했어요. 현재 환경: {System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier}. " +
                     "지원: win-x64, linux-x64, linux-arm64(glibc 2.35 이상, Alpine 제외), osx-arm64, osx-x64.", e);
             }
             Check(code, err);

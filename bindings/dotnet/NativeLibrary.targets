@@ -3,17 +3,17 @@
      NuGet으로 설치한 프로젝트는 패키지 안의 runtimes/ 를 쓰므로 필요 없다. -->
 <Project>
   <PropertyGroup>
-    <HanjiNativeFile Condition="$([MSBuild]::IsOSPlatform('Windows'))">hanji_sdk.dll</HanjiNativeFile>
-    <HanjiNativeFile Condition="$([MSBuild]::IsOSPlatform('OSX'))">libhanji_sdk.dylib</HanjiNativeFile>
-    <HanjiNativeFile Condition="$([MSBuild]::IsOSPlatform('Linux'))">libhanji_sdk.so</HanjiNativeFile>
-    <HanjiTarget>$(MSBuildThisFileDirectory)../../target/</HanjiTarget>
-    <HanjiNative Condition="Exists('$(HanjiTarget)debug/$(HanjiNativeFile)')">$(HanjiTarget)debug/$(HanjiNativeFile)</HanjiNative>
-    <HanjiNative Condition="Exists('$(HanjiTarget)release/$(HanjiNativeFile)')">$(HanjiTarget)release/$(HanjiNativeFile)</HanjiNative>
+    <HantaraeNativeFile Condition="$([MSBuild]::IsOSPlatform('Windows'))">hantarae_sdk.dll</HantaraeNativeFile>
+    <HantaraeNativeFile Condition="$([MSBuild]::IsOSPlatform('OSX'))">libhantarae_sdk.dylib</HantaraeNativeFile>
+    <HantaraeNativeFile Condition="$([MSBuild]::IsOSPlatform('Linux'))">libhantarae_sdk.so</HantaraeNativeFile>
+    <HantaraeTarget>$(MSBuildThisFileDirectory)../../target/</HantaraeTarget>
+    <HantaraeNative Condition="Exists('$(HantaraeTarget)debug/$(HantaraeNativeFile)')">$(HantaraeTarget)debug/$(HantaraeNativeFile)</HantaraeNative>
+    <HantaraeNative Condition="Exists('$(HantaraeTarget)release/$(HantaraeNativeFile)')">$(HantaraeTarget)release/$(HantaraeNativeFile)</HantaraeNative>
   </PropertyGroup>
-  <ItemGroup Condition="'$(HanjiNative)' != ''">
-    <None Include="$(HanjiNative)" Link="$(HanjiNativeFile)" CopyToOutputDirectory="PreserveNewest" />
+  <ItemGroup Condition="'$(HantaraeNative)' != ''">
+    <None Include="$(HantaraeNative)" Link="$(HantaraeNativeFile)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <Target Name="HanjiNativeCheck" BeforeTargets="Build" Condition="'$(HanjiNative)' == ''">
-    <Error Text="네이티브 라이브러리가 없어요. 저장소 맨 위에서 먼저 실행하세요: cargo build -p hanji-sdk-ffi" />
+  <Target Name="HantaraeNativeCheck" BeforeTargets="Build" Condition="'$(HantaraeNative)' == ''">
+    <Error Text="네이티브 라이브러리가 없어요. 저장소 맨 위에서 먼저 실행하세요: cargo build -p hantarae-sdk-ffi" />
   </Target>
 </Project>
