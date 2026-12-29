@@ -3,7 +3,7 @@
 //   dotnet run --project examples/dotnet/WebApi --urls http://localhost:5080
 //   curl -d @examples/templates/견적서.json -H 'Content-Type: application/json' 'http://localhost:5080/quotes?format=hwpx' -o 견적서.hwpx
 using System.Text.Json;
-using Hanji.Sdk;
+using Hantarae.Hwp;
 
 var app = WebApplication.CreateBuilder(args).Build();
 

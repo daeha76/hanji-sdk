@@ -1,4 +1,4 @@
-using Hanji.Sdk;
+using Hantarae.Hwp;
 using Xunit;
 
 public class TemplateTests

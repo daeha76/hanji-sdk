@@ -9,7 +9,7 @@ license = "MIT"
 repository = "https://github.com/daeha76/hanji-sdk"
 
 [workspace.dependencies]
-# 한지 맥 앱과 같은 버전으로 고정. 올릴 때는 두 저장소를 함께 올린다.
+# 한타래 맥 앱과 같은 버전으로 고정. 올릴 때는 두 저장소를 함께 올린다.
 rhwp = { version = "=0.9.2", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

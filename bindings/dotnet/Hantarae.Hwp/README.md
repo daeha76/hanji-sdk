@@ -1,9 +1,9 @@
-# 한지 SDK (베타)
+# 한타래 SDK (베타)
 
 HWP/HWPX 서식에 데이터를 채워 HWPX·HWP·PDF로 저장해요. 한컴 한글을 설치하지 않아도 돼요.
 
 ```csharp
-using Hanji.Sdk;
+using Hantarae.Hwp;
 
 using var tpl = HwpTemplate.Open("견적서.hwpx");
 var report = tpl.Fill(new

@@ -729,15 +729,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "hanji-sdk-cli"
+name = "hantarae-sdk-cli"
 version = "0.1.0"
 dependencies = [
- "hanji-sdk-core",
+ "hantarae-sdk-core",
  "serde_json",
 ]
 
 [[package]]
-name = "hanji-sdk-core"
+name = "hantarae-sdk-core"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
@@ -750,10 +750,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "hanji-sdk-ffi"
+name = "hantarae-sdk-ffi"
 version = "0.1.0"
 dependencies = [
- "hanji-sdk-core",
+ "hantarae-sdk-core",
  "serde",
  "serde_json",
 ]

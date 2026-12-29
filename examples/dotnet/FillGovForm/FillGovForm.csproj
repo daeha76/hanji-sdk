@@ -7,7 +7,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../bindings/dotnet/Hanji.Sdk/Hanji.Sdk.csproj" />
+    <ProjectReference Include="../../../bindings/dotnet/Hantarae.Hwp/Hantarae.Hwp.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="cell-map.json" CopyToOutputDirectory="PreserveNewest" />
