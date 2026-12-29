@@ -73,8 +73,8 @@ dotnet test bindings/dotnet/Hantarae.Hwp.Tests
 ```
 
 패키지는 GitHub Actions의 **Release** 워크플로로 만들어요. 수동 실행하면 아티팩트로만 남고,
-`v0.1.0-beta.1` 같은 태그를 push하면 GitHub Releases에 .nupkg와 `hantarae-gen`을 올려요.
-`NUGET_API_KEY` 비밀값이 있으면 nuget.org에도 올려요.
+`v0.1.0-beta.1` 같은 태그를 push하면 nuget.org와 GitHub Releases에 올려요.
+nuget.org에는 저장된 키 없이 [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing)으로 올려요.
 
 ## 로드맵
 

@@ -1,6 +1,6 @@
 # NuGet 패키지 만들기: 운영체제별 네이티브 라이브러리 → Hantarae.Hwp.nupkg → 각 OS에서 설치 점검.
 # - 수동 실행(workflow_dispatch): 패키지를 아티팩트로만 올린다.
-# - v* 태그 push: 위 + GitHub Releases에 .nupkg와 명령줄 도구를 올리고, NUGET_API_KEY 비밀값이 있으면 nuget.org에도 올린다.
+# - v* 태그 push: 위 + nuget.org에 올린 뒤 GitHub Releases에 .nupkg와 명령줄 도구를 올린다.
 # - 패키징 파일을 고친 PR: 업로드 없이 끝까지 점검한다.
 name: Release
 
@@ -134,8 +134,9 @@ jobs:
           HANTARAE_VERSION: ${{ needs.pack.outputs.version }}
         run: dotnet run --project bindings/dotnet/PackageSmoke -- tests/fixtures/Table.hwpx "$RUNNER_TEMP/smoke"
 
+  # nuget.org에 올라간 뒤에만 공개해 한쪽만 배포되는 일을 막는다
   github-release:
-    needs: [pack, smoke]
+    needs: [pack, smoke, publish]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -159,18 +160,20 @@ jobs:
     needs: [pack, smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    # 저장해 둔 키 없이 올린다: nuget.org의 Trusted Publishing 정책이 이 저장소의 release.yml을 믿고 임시 키를 준다.
+    # 저장소나 이 파일의 이름을 바꾸면 nuget.org 정책도 함께 고쳐야 한다.
+    permissions:
+      id-token: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: nupkg
           path: nupkg
-      - name: nuget.org에 올리기 (NUGET_API_KEY가 있을 때만)
-        shell: bash
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: daeha76
+      - name: nuget.org에 올리기
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: |
-          if [ -z "$NUGET_API_KEY" ]; then
-            echo "::notice::NUGET_API_KEY 비밀값이 없어 올리지 않았어요. 패키지는 nupkg 아티팩트에 있어요."
-            exit 0
-          fi
-          dotnet nuget push nupkg/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push nupkg/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
