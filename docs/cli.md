@@ -1,7 +1,7 @@
 # 명령줄 도구와 다른 언어에서 쓰기
 
 `hantarae-gen`은 .NET 없이 도는 실행 파일 하나예요. 아직 바인딩이 없는 언어(Java·Node·Python 등)는 이 도구를 불러 쓰세요.
-저장소에서 `cargo build --release -p hantarae-sdk-cli`로 만들고, 첫 릴리스부터는 GitHub Releases에서도 받을 수 있어요.
+[GitHub Releases](https://github.com/daeha76/hanji-sdk/releases)에서 운영체제에 맞는 파일을 받아 압축을 풀면 돼요.
 
 ```sh
 hantarae-gen fields 견적서.hwpx                             # 채울 수 있는 이름 목록(JSON)

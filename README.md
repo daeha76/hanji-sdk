@@ -24,17 +24,30 @@ tpl.Save("견적서-동일상사.hwpx");      // .hwpx · .hwp · .pdf
 
 ## 5분 만에 돌려보기
 
-> 아직 nuget.org에 올리지 않았어요.
-> 지금은 저장소를 받아 빌드해요. [Rust](https://rustup.rs)와 [.NET 8 SDK](https://dotnet.microsoft.com/download)가 필요해요.
+[.NET 8 SDK](https://dotnet.microsoft.com/download) 이상만 있으면 돼요.
 
 ```sh
-git clone https://github.com/daeha76/hanji-sdk hantarae-sdk && cd hantarae-sdk
-cargo build -p hantarae-sdk-ffi                     # 처음 한 번, 몇 분 걸려요
-dotnet run --project examples/dotnet/Quickstart     # 견적서-동일상사.hwpx, .pdf가 생겨요
+dotnet new console -n quote && cd quote
+dotnet add package Hantarae.Hwp --prerelease
+curl -L -o quote.hwpx https://raw.githubusercontent.com/daeha76/hanji-sdk/main/examples/templates/%EA%B2%AC%EC%A0%81%EC%84%9C.hwpx
 ```
 
-내 프로젝트에 붙일 때는 [Quickstart.csproj](examples/dotnet/Quickstart/Quickstart.csproj)처럼
-`ProjectReference`와 `NativeLibrary.targets`를 넣으세요. 배포할 때는 `cargo build --release -p hantarae-sdk-ffi`로 만든 것을 쓰세요.
+`Program.cs`를 이렇게 바꾸고 `dotnet run`을 실행하면 `out.hwpx`가 생겨요.
+
+```csharp
+using Hantarae.Hwp;
+
+using var tpl = HwpTemplate.Open("quote.hwpx");
+var report = tpl.Fill(new
+{
+    거래처 = "동일상사",
+    품목 = new[] { new { 품명 = "문서 서버", 수량 = 1 }, new { 품명 = "서식 제작", 수량 = 5 } },
+});
+tpl.Save("out.hwpx");
+Console.WriteLine($"채움 {report.Filled}개, 안 채운 칸: {string.Join(", ", report.UnfilledFields)}");
+```
+
+.NET 없이 쓰려면 [Releases](https://github.com/daeha76/hanji-sdk/releases)에서 명령줄 도구 `hantarae-gen`을 받으세요.
 
 ## 예제
 
@@ -66,6 +79,8 @@ examples/        바로 실행되는 예제와 서식
 
 ## 개발
 
+[Rust](https://rustup.rs)와 .NET 8 SDK가 필요해요. 저장소의 예제는 네이티브 라이브러리를 먼저 빌드한 뒤 `dotnet run --project examples/dotnet/Quickstart`로 실행해요.
+
 ```sh
 cargo test                                      # Rust 코어
 cargo build -p hantarae-sdk-ffi                 # .NET 테스트가 쓰는 네이티브 라이브러리
@@ -79,7 +94,7 @@ nuget.org에는 저장된 키 없이 [Trusted Publishing](https://learn.microsof
 ## 로드맵
 
 1. 생성 SDK: 누름틀 채우기, HWPX/HWP/PDF 저장, PDF 글꼴 폴더 지정·대체 보고서, 표 반복 행 ← 지금
-2. NuGet(win-x64·osx-arm64·osx-x64·linux-x64·linux-arm64) 배포 ← 워크플로 준비됨, 셀 그림 넣기 ← 됨
+2. NuGet(win-x64·osx-arm64·osx-x64·linux-x64·linux-arm64) 배포 ← 0.1.0-beta.1 배포됨, 셀 그림 넣기 ← 됨
 3. 뷰어 컨트롤(WinForms·WPF·Avalonia), 웹 컴포넌트
 4. 양식 입력 편집, HwpCtrl 호환 API
 
